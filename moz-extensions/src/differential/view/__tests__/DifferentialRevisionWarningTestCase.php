@@ -47,6 +47,20 @@ final class DifferentialRevisionWarningTestCase extends PhabricatorTestCase {
         'during a hold, "Publish Without AI Review".'));
   }
 
+  public function testReviewerIsToldWhatReleasesTheHold() {
+    $revision = $this->newDraft();
+    ReviewHelperDraftHold::startHold($revision);
+    ReviewHelperDraftHold::recordFindings($revision);
+
+    $warning = $this->renderHoldWarning($revision, 'PHID-USER-reviewer');
+
+    $this->assertTrue(
+      strpos($warning, 'updates the diff or publishes it') !== false,
+      pht(
+        'Reviewers should be told that only a diff update or publishing '.
+        'sends the revision, not a reply.'));
+  }
+
   private function renderHoldWarning(
     DifferentialRevision $revision,
     string $viewer_phid): ?string {
