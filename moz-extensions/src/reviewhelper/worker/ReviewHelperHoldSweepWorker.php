@@ -25,9 +25,10 @@ final class ReviewHelperHoldSweepWorker extends PhabricatorWorker {
 
   const SWEEP_PERIOD = 60;
 
-  // Holds only start when phab-bot first sees a revision, so older revisions
-  // are never held and the sweep doesn't need to load them.
-  const MAXIMUM_REVISION_AGE = 604800; // 7 days
+  // How far past the timeout the sweep looks for overdue revisions. Holds only
+  // start within a day of a revision's creation, so this leaves the sweep days
+  // to catch up if the daemons stop.
+  const LOOKBACK = 604800; // 7 days
 
   /**
    * Creates the trigger that queues this sweep, if it doesn't exist yet.
@@ -73,10 +74,14 @@ final class ReviewHelperHoldSweepWorker extends PhabricatorWorker {
     $now = PhabricatorTime::getNow();
     $timeout = PhabricatorEnv::getEnvConfig('reviewhelper.draft-hold.timeout');
 
+    // A revision is held no earlier than it was created, so one created less
+    // than the timeout ago can't be overdue yet.
+    $newest = $now - $timeout;
+
     $revisions = id(new DifferentialRevisionQuery())
       ->setViewer(PhabricatorUser::getOmnipotentUser())
       ->withStatuses(array(DifferentialRevisionStatus::DRAFT))
-      ->withCreatedEpochBetween($now - self::MAXIMUM_REVISION_AGE, $now)
+      ->withCreatedEpochBetween($newest - self::LOOKBACK, $newest)
       ->execute();
 
     foreach ($revisions as $revision) {

@@ -46,6 +46,28 @@ final class ReviewHelperHoldWorkerTestCase
         'timeout.'));
   }
 
+  public function testSweepPublishesRevisionCreatedBeforeTheTimeout() {
+    $env = $this->configureHold();
+    $now = PhabricatorTime::getNow();
+    $revision = $this->newDraftRevision($this->generateNewTestUser())
+      ->setDateCreated($now - 3000);
+    $revision->setProperty(
+      ReviewHelperDraftHold::PROPERTY_HOLD,
+      array(
+        'status' => ReviewHelperDraftHold::STATUS_REVIEWING,
+        'heldAt' => $now - 2000,
+      ));
+    $revision->save();
+
+    $this->runSweep();
+
+    $this->assertPublished(
+      $this->reloadRevision($revision),
+      pht(
+        'The sweep should publish a revision held for longer than the '.
+        'timeout.'));
+  }
+
   public function testEnsureTriggerCreatesOneTrigger() {
     ReviewHelperHoldSweepWorker::ensureTrigger();
     ReviewHelperHoldSweepWorker::ensureTrigger();
