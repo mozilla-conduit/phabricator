@@ -92,8 +92,10 @@ final class DifferentialSubmitDraftTransaction
       return;
     }
 
-    ReviewHelperHoldRequestWorker::queueRequest($object);
+    // Create the trigger first, so the sweep can still publish the revision if
+    // queueing the request fails.
     ReviewHelperHoldSweepWorker::ensureTrigger();
+    ReviewHelperHoldRequestWorker::queueRequest($object);
   }
 
   protected function validateAction($object, PhabricatorUser $viewer) {
