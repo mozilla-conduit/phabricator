@@ -129,6 +129,17 @@ final class ReviewHelperDraftHold extends Phobject {
     return self::getHeldAt($revision) !== null;
   }
 
+  /**
+   * Whether an edit's transactions end a hold and publish the revision.
+   */
+  public static function releasesHold(array $xactions): bool {
+    $types = mpull($xactions, 'getTransactionType');
+    return in_array(
+      ReviewHelperReleaseHoldTransaction::TRANSACTIONTYPE,
+      $types,
+      true);
+  }
+
   public static function isWaitingForReview(
     DifferentialRevision $revision): bool {
     return self::getHoldStatus($revision) === self::STATUS_REVIEWING;
