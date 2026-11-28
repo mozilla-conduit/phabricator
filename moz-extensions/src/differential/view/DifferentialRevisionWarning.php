@@ -45,13 +45,13 @@ class DifferentialRevisionWarning extends Phobject {
       $warning->setTitle(pht('Review Helper found issues in this revision.'));
       if ($is_author) {
         $warning->appendChild(pht(
-          'Address the findings by updating the diff, or reply to them. '.
-          'This revision will be sent to reviewers when you update the diff '.
-          'or publish it.'));
+          'Address the findings by updating the diff. This revision will be '.
+          'sent to reviewers when you update the diff or publish it. '.
+          'Replying to the findings does not send it.'));
       } else {
         $warning->appendChild(pht(
-          'This revision will be sent to reviewers once its author responds '.
-          'to the findings.'));
+          'This revision will be sent to reviewers once its author updates '.
+          'the diff or publishes it.'));
       }
     }
 
