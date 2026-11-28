@@ -81,22 +81,46 @@ final class ReviewHelperRequestReviewHeraldActionTestCase
         'when a rule matches it.'));
   }
 
-  public function testRevisionHeldForAIReviewIsNotRequestedAgain() {
+  public function testReleasingAHoldDoesNotRequestAgain() {
     $env = $this->configureReviewHelper();
     $this->newRequestReviewRule(array($this->getRepository()));
-    $author = $this->generateNewTestUser();
-    $revision = $this->newDraftRevision($author);
-    ReviewHelperDraftHold::startHold($revision);
-    $revision->save();
+    $revision = $this->newHeldRevision($this->generateNewTestUser());
 
-    $this->publish($author, $this->reloadRevision($revision));
+    ReviewHelperDraftHold::publishHeldRevision(
+      $revision,
+      ReviewHelperReleaseHoldTransaction::REASON_TIMEOUT);
 
     $this->assertEqual(
       array(),
       $this->loadQueuedTaskClasses($revision),
       pht(
-        'Publishing a revision held for AI review should not request a '.
-        'second review, since the hold already requested one.'));
+        'Releasing a hold should not request a second review, since the hold '.
+        'already requested one.'));
+  }
+
+  public function testEditAfterTheHoldEndsIsRequested() {
+    $env = $this->configureReviewHelper();
+    $this->newRequestReviewRule(
+      array($this->getRepository()),
+      HeraldRule::REPEAT_EVERY);
+    $author = $this->generateNewTestUser();
+    $revision = $this->newHeldRevision($author);
+    ReviewHelperDraftHold::publishHeldRevision(
+      $revision,
+      ReviewHelperReleaseHoldTransaction::REASON_SERVICE_ERROR,
+      pht('Review Helper is down.'));
+
+    $this->applyRevisionTransactions(
+      $author,
+      $this->reloadRevision($revision),
+      array($this->newUpdateTransaction($author, $this->getRepository())));
+
+    $this->assertEqual(
+      array('ReviewHelperAutoRequestWorker'),
+      $this->loadQueuedTaskClasses($revision),
+      pht(
+        'A revision that was once held should still be reviewed by a rule '.
+        'that applies to later edits.'));
   }
 
   public function testPersonalRulesCannotUseTheAction() {
@@ -113,17 +137,20 @@ final class ReviewHelperRequestReviewHeraldActionTestCase
   }
 
   /**
-   * Creates a global rule that requests an AI review, only the first time, for
-   * revisions in any of `$repositories`.
+   * Creates a global rule that requests an AI review for revisions in any of
+   * `$repositories`, applying as often as `$repetition` allows.
    */
-  private function newRequestReviewRule(array $repositories): HeraldRule {
+  private function newRequestReviewRule(
+    array $repositories,
+    string $repetition = HeraldRule::REPEAT_FIRST): HeraldRule {
+
     $rule = id(new HeraldRule())
       ->setName(pht('Request AI review'))
       ->setAuthorPHID($this->generateNewTestUser()->getPHID())
       ->setContentType(
         id(new HeraldDifferentialRevisionAdapter())->getAdapterContentType())
       ->setMustMatchAll(1)
-      ->setRepetitionPolicyStringConstant(HeraldRule::REPEAT_FIRST)
+      ->setRepetitionPolicyStringConstant($repetition)
       ->setRuleType(HeraldRuleTypeConfig::RULE_TYPE_GLOBAL)
       ->save();
 
@@ -143,6 +170,16 @@ final class ReviewHelperRequestReviewHeraldActionTestCase
       ));
 
     return $rule;
+  }
+
+  private function newHeldRevision(
+    PhabricatorUser $author): DifferentialRevision {
+
+    $revision = $this->newDraftRevision($author);
+    ReviewHelperDraftHold::startHold($revision);
+    $revision->save();
+
+    return $this->reloadRevision($revision);
   }
 
 }

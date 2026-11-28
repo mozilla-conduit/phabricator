@@ -46,9 +46,11 @@ final class ReviewHelperRequestReviewHeraldAction extends HeraldAction {
   }
 
   public function applyEffect($object, HeraldEffect $effect) {
-    // The hold requested its own review, and publishing the revision when the
-    // hold ends would otherwise trigger a second one here.
-    if (ReviewHelperDraftHold::wasEverHeld($object)) {
+    // The hold requested its own review of this diff, and publishing the
+    // revision when the hold ends would otherwise request a second one. Later
+    // edits are handled as usual.
+    $xactions = $this->getAdapter()->getAppliedTransactions();
+    if (ReviewHelperDraftHold::releasesHold($xactions)) {
       $this->logEffect(self::DO_HELD);
       return;
     }
@@ -101,7 +103,7 @@ final class ReviewHelperRequestReviewHeraldAction extends HeraldAction {
       case self::DO_HELD:
         return pht(
           'Did not request an AI review, since one was requested when the '.
-          'revision was held in draft.');
+          'revision was held in draft and this edit ended the hold.');
     }
   }
 
