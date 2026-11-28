@@ -68,7 +68,24 @@ final class ReviewHelperDraftHold extends Phobject {
       return false;
     }
 
+    if (!self::isPublic($revision)) {
+      return false;
+    }
+
     return ReviewHelperService::isEligibleForReview($revision);
+  }
+
+  /**
+   * Secure revisions are never held, even when
+   * `reviewhelper.allow-private-revisions` lets Review Helper review them.
+   */
+  private static function isPublic(DifferentialRevision $revision): bool {
+    $public_policies = array(
+      PhabricatorPolicies::POLICY_PUBLIC,
+      PhabricatorPolicies::POLICY_USER,
+    );
+
+    return in_array($revision->getViewPolicy(), $public_policies, true);
   }
 
   /**
