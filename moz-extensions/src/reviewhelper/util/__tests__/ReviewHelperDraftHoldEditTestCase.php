@@ -23,6 +23,21 @@ final class ReviewHelperDraftHoldEditTestCase
       pht('The hold should record that Review Helper found nothing.'));
   }
 
+  public function testBotUsernameMatchesInAnyCase() {
+    $env = $this->configureHold(
+      array('reviewhelper.bot-username' => strtoupper(self::BOT_USERNAME)));
+    $revision = $this->holdRevision(
+      $this->newDraftRevision($this->generateNewTestUser()));
+
+    $this->postReview($this->newBotUser(), $revision, 0);
+
+    $this->assertPublished(
+      $this->reloadRevision($revision),
+      pht(
+        '`reviewhelper.bot-username` should match the bot whatever its '.
+        'case, like other usernames.'));
+  }
+
   public function testReviewWithFindingsWaitsOnTheAuthor() {
     $env = $this->configureHold();
     $revision = $this->holdRevision(

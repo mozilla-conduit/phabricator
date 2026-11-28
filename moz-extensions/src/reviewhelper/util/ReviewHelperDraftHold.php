@@ -369,7 +369,8 @@ final class ReviewHelperDraftHold extends Phobject {
       return false;
     }
 
-    return $user->getUsername() === $bot_username;
+    // Usernames are case-insensitive, like the config option's validation.
+    return strcasecmp($user->getUsername(), $bot_username) === 0;
   }
 
 /* -(  Publishing  )--------------------------------------------------------- */
