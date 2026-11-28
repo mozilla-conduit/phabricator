@@ -89,6 +89,20 @@ final class ReviewHelperDraftHoldTestCase extends PhabricatorTestCase {
         'author\'s control.'));
   }
 
+  public function testOldRevisionIsNotHeld() {
+    $env = $this->configure();
+    $created = PhabricatorTime::getNow() -
+      ReviewHelperDraftHold::MAXIMUM_REVISION_AGE - 1;
+    $revision = $this->newDraft()
+      ->setDateCreated($created);
+
+    $this->assertFalse(
+      ReviewHelperDraftHold::shouldHoldRevision($revision),
+      pht(
+        'A revision created more than `MAXIMUM_REVISION_AGE` ago should not '.
+        'be held, since the sweep might never publish it.'));
+  }
+
   public function testPublishedRevisionIsNotHeld() {
     $env = $this->configure();
     $revision = $this->newDraft()
@@ -154,7 +168,8 @@ final class ReviewHelperDraftHoldTestCase extends PhabricatorTestCase {
       ->setViewPolicy(PhabricatorPolicies::POLICY_USER)
       ->setRepositoryPHID(self::REPOSITORY_PHID)
       ->setModernRevisionStatus(DifferentialRevisionStatus::DRAFT)
-      ->setShouldBroadcast(false);
+      ->setShouldBroadcast(false)
+      ->setDateCreated(PhabricatorTime::getNow());
   }
 
   /**
