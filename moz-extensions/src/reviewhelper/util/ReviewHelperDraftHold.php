@@ -25,6 +25,11 @@ final class ReviewHelperDraftHold extends Phobject {
   // The hold ended and the revision was published.
   const STATUS_RELEASED = 'released';
 
+  // phab-bot submits new revisions within seconds of their creation, so an
+  // older revision is never held. This keeps every hold within the sweep's
+  // reach (see `ReviewHelperHoldSweepWorker`).
+  const MAXIMUM_REVISION_AGE = 86400; // 1 day
+
 /* -(  Eligibility  )-------------------------------------------------------- */
 
   /**
@@ -45,6 +50,11 @@ final class ReviewHelperDraftHold extends Phobject {
     }
 
     if ($revision->getHoldAsDraft()) {
+      return false;
+    }
+
+    $age = PhabricatorTime::getNow() - $revision->getDateCreated();
+    if ($age > self::MAXIMUM_REVISION_AGE) {
       return false;
     }
 
