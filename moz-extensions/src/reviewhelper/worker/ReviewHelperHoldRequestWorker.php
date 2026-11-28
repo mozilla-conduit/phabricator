@@ -66,6 +66,17 @@ final class ReviewHelperHoldRequestWorker extends PhabricatorWorker {
       return;
     }
 
+    self::handleResponse($revision, $data);
+  }
+
+  /**
+   * Releases the hold if Review Helper's answer to the request means it will
+   * never post a review.
+   */
+  public static function handleResponse(
+    DifferentialRevision $revision,
+    array $data): void {
+
     MozLogger::log(
       'Requested AI review for revision held in draft',
       'reviewhelper.draft-hold.request',
