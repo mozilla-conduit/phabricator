@@ -252,11 +252,20 @@ final class ReviewHelperDraftHold extends Phobject {
    * Whether an edit's transactions end a hold and publish the revision.
    */
   public static function releasesHold(array $xactions): bool {
-    $types = mpull($xactions, 'getTransactionType');
-    return in_array(
-      ReviewHelperReleaseHoldTransaction::TRANSACTIONTYPE,
-      $types,
-      true);
+    foreach ($xactions as $xaction) {
+      $type = $xaction->getTransactionType();
+      if ($type === ReviewHelperReleaseHoldTransaction::TRANSACTIONTYPE) {
+        return true;
+      }
+
+      // A "Request Review" that ends the hold early (see
+      // `annotateEarlyPublishes`).
+      if ($xaction->getMetadataValue(self::METADATA_PUBLISH_REASON) !== null) {
+        return true;
+      }
+    }
+
+    return false;
   }
 
   public static function isWaitingForReview(

@@ -121,6 +121,22 @@ final class ReviewHelperRequestReviewHeraldActionTestCase
         'the hold\'s review never saw that diff.'));
   }
 
+  public function testPublishingAHeldRevisionEarlyDoesNotRequestAgain() {
+    $env = $this->configureReviewHelper();
+    $this->newRequestReviewRule(array($this->getRepository()));
+    $author = $this->generateNewTestUser();
+    $revision = $this->newHeldRevision($author);
+
+    $this->publish($author, $revision);
+
+    $this->assertEqual(
+      array(),
+      $this->loadQueuedTaskClasses($revision),
+      pht(
+        'Publishing a held revision before the review finishes should not '.
+        'request a second review, since the hold already requested one.'));
+  }
+
   public function testEditAfterTheHoldEndsIsRequested() {
     $env = $this->configureReviewHelper();
     $this->newRequestReviewRule(
