@@ -145,6 +145,40 @@ final class ReviewHelperDraftHoldEditTestCase
         'the author also requested review.'));
   }
 
+  public function testAuthorUpdateWithPlanChangesIsNotPublished() {
+    $env = $this->configureHold();
+    $author = $this->generateNewTestUser();
+    $revision = $this->holdRevision($this->newDraftRevision($author));
+    $this->postReview($this->newBotUser(), $revision, 1);
+
+    // `arc diff --plan-changes` sends "Plan Changes" along with the new diff.
+    $this->applyRevisionTransactions(
+      $author,
+      $this->reloadRevision($revision),
+      array(
+        $this->newUpdateTransaction($author),
+        id(new DifferentialTransaction())
+          ->setTransactionType(
+            DifferentialRevisionPlanChangesTransaction::TRANSACTIONTYPE)
+          ->setNewValue(true),
+      ));
+    $revision = $this->reloadRevision($revision);
+
+    $this->assertTrue(
+      $revision->isChangePlanned(),
+      pht(
+        'Planning changes along with a new diff should leave the revision '.
+        'with changes planned.'));
+    $this->assertFalse(
+      in_array(
+        ReviewHelperReleaseHoldTransaction::TRANSACTIONTYPE,
+        $this->loadTransactionTypes($revision),
+        true),
+      pht(
+        'The hold should not publish a revision the author has planned '.
+        'changes to.'));
+  }
+
   public function testAuthorUpdateBeforeTheReviewKeepsTheHold() {
     $env = $this->configureHold();
     $author = $this->generateNewTestUser();
