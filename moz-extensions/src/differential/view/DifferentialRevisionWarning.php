@@ -57,7 +57,8 @@ class DifferentialRevisionWarning extends Phobject {
 
     if ($is_author) {
       $warning->appendChild(phutil_tag('p', array(), pht(
-        'You can send it to reviewers at any time with "Publish Revision".')));
+        'You can send it to reviewers at any time with "%s".',
+        ReviewHelperDraftHold::getPublishActionLabel($revision, true))));
     }
 
     return $warning->render();
