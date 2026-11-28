@@ -77,6 +77,43 @@ final class DifferentialSubmitDraftTransactionTestCase
         'held for an AI review it can\'t get.'));
   }
 
+  public function testSecureRevisionIsPublished() {
+    $env = $this->configureHold();
+    $author = $this->generateNewTestUser();
+    $revision = $this->tagSecure($author, $this->newDraftRevision($author));
+
+    $this->submit($author, $revision);
+
+    $this->assertPublished(
+      $this->reloadRevision($revision),
+      pht(
+        'A revision still tagged `#secure-revision` should be published, '.
+        'not held for an AI review it can\'t get.'));
+  }
+
+  public function testRevisionMadePublicInTheSameEditIsHeld() {
+    $env = $this->configureHold();
+    $author = $this->generateNewTestUser();
+    $revision = $this->tagSecure($author, $this->newDraftRevision($author));
+
+    // Like phab-bot, remove `#secure-revision` in the same edit.
+    $this->submit(
+      $author,
+      $revision,
+      array(
+        array(
+          'type' => 'projects.remove',
+          'value' => array($this->loadSecureProject()->getPHID()),
+        ),
+      ));
+
+    $this->assertHeldInDraft(
+      $this->reloadRevision($revision),
+      pht(
+        'A revision whose `#secure-revision` tag is removed in the same edit '.
+        'should be held.'));
+  }
+
   public function testPublishedRevisionIsUnchanged() {
     $env = $this->configureHold();
     $author = $this->generateNewTestUser();
@@ -200,6 +237,35 @@ final class DifferentialSubmitDraftTransactionTestCase
       )))
       ->setUser($actor)
       ->execute();
+  }
+
+  private function tagSecure(
+    PhabricatorUser $author,
+    DifferentialRevision $revision): DifferentialRevision {
+
+    $this->newSecureRevisionMember();
+    $project_phid = $this->loadSecureProject()->getPHID();
+
+    $this->applyRevisionTransactions(
+      $author,
+      $revision,
+      array(
+        id(new DifferentialTransaction())
+          ->setTransactionType(PhabricatorTransactions::TYPE_EDGE)
+          ->setMetadataValue(
+            'edge:type',
+            PhabricatorProjectObjectHasProjectEdgeType::EDGECONST)
+          ->setNewValue(array('+' => array($project_phid => $project_phid))),
+      ));
+
+    return $this->reloadRevision($revision);
+  }
+
+  private function loadSecureProject(): PhabricatorProject {
+    return id(new PhabricatorProjectQuery())
+      ->setViewer(PhabricatorUser::getOmnipotentUser())
+      ->withNames(array('secure-revision'))
+      ->executeOne();
   }
 
   private function loadQueuedTaskClasses(
