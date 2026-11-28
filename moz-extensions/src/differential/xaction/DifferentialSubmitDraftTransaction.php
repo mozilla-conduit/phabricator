@@ -75,7 +75,10 @@ final class DifferentialSubmitDraftTransaction
         continue;
       }
 
-      if (ReviewHelperDraftHold::shouldHoldRevision($revision)) {
+      $should_hold =
+        ReviewHelperDraftHold::shouldHoldRevision($revision) &&
+        !ReviewHelperDraftHold::isSecureAfterEdit($revision, $xactions);
+      if ($should_hold) {
         ReviewHelperDraftHold::startHold($revision);
         $xaction->setMetadataValue(self::METADATA_HELD, true);
         continue;
