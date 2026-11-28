@@ -344,7 +344,16 @@ final class ReviewHelperDraftHold extends Phobject {
       $types,
       true);
 
-    if ($updates_diff && !$requests_review) {
+    // An author who also plans changes or abandons the revision isn't ready
+    // for review, and releasing the hold would override their choice.
+    $status_types = array(
+      DifferentialRevisionPlanChangesTransaction::TRANSACTIONTYPE,
+      DifferentialRevisionAbandonTransaction::TRANSACTIONTYPE,
+      DifferentialRevisionCloseTransaction::TRANSACTIONTYPE,
+    );
+    $changes_status = (bool)array_intersect($types, $status_types);
+
+    if ($updates_diff && !$requests_review && !$changes_status) {
       return array(
         ReviewHelperReleaseHoldTransaction::newTransaction(
           ReviewHelperReleaseHoldTransaction::REASON_AUTHOR_UPDATED),
