@@ -32,6 +32,12 @@ final class ReviewHelperHoldSweepWorker extends PhabricatorWorker {
   /**
    * Creates the trigger that queues this sweep, if it doesn't exist yet.
    */
+  public function getMaximumRetryCount() {
+    // The trigger queues a fresh sweep every minute, so retrying a failed one
+    // would only pile up tasks.
+    return 0;
+  }
+
   public static function ensureTrigger(): void {
     $trigger = id(new PhabricatorWorkerTriggerQuery())
       ->setViewer(PhabricatorUser::getOmnipotentUser())
@@ -78,9 +84,29 @@ final class ReviewHelperHoldSweepWorker extends PhabricatorWorker {
         continue;
       }
 
+      self::publishOverdueRevision($revision);
+    }
+  }
+
+  /**
+   * Publishes one overdue revision, logging any failure so that it doesn't
+   * stop the sweep from publishing the rest.
+   */
+  private static function publishOverdueRevision(
+    DifferentialRevision $revision): void {
+
+    try {
       ReviewHelperDraftHold::publishHeldRevision(
         $revision,
         ReviewHelperReleaseHoldTransaction::REASON_TIMEOUT);
+    } catch (Exception $ex) {
+      MozLogger::log(
+        'Failed to publish revision held for AI review',
+        'reviewhelper.draft-hold.sweep-error',
+        array('Fields' => array(
+          'revision_id' => $revision->getID(),
+          'error' => $ex->getMessage(),
+        )));
     }
   }
 
