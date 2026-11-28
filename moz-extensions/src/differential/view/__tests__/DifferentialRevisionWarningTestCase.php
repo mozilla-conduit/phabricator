@@ -26,7 +26,7 @@ final class DifferentialRevisionWarningTestCase extends PhabricatorTestCase {
         'A held revision should explain that Review Helper is reviewing '.
         'it.'));
     $this->assertFalse(
-      strpos($warning, 'Publish Revision') !== false,
+      strpos($warning, 'Publish Without AI Review') !== false,
       pht('Only the author should be told they can publish the revision.'));
   }
 
@@ -41,8 +41,10 @@ final class DifferentialRevisionWarningTestCase extends PhabricatorTestCase {
       strpos($warning, 'Address the findings by updating the diff') !== false,
       pht('The author should be told how to respond to the findings.'));
     $this->assertTrue(
-      strpos($warning, 'Publish Revision') !== false,
-      pht('The author should be told they can publish the revision.'));
+      strpos($warning, 'Publish Without AI Review') !== false,
+      pht(
+        'The author should be told to publish with the action\'s label '.
+        'during a hold, "Publish Without AI Review".'));
   }
 
   private function renderHoldWarning(
