@@ -107,6 +107,41 @@ final class DifferentialSubmitDraftTransactionTestCase
       pht('A published revision should never return to draft.'));
   }
 
+  public function testRepeatedSubmissionKeepsTheHold() {
+    $env = $this->configureHold();
+    $author = $this->generateNewTestUser();
+    $revision = $this->newDraftRevision($author);
+    $this->submit($author, $revision);
+    $revision = $this->reloadRevision($revision);
+    $held_at = ReviewHelperDraftHold::getHeldAt($revision);
+    ReviewHelperDraftHold::recordFindings($revision);
+    $revision->save();
+
+    $this->submit($author, $revision);
+    $revision = $this->reloadRevision($revision);
+
+    $this->assertTrue(
+      ReviewHelperDraftHold::hasFindings($revision),
+      pht(
+        'A repeated `submit-draft` should not reset a hold that is waiting '.
+        'on the author.'));
+    $this->assertEqual(
+      $held_at,
+      ReviewHelperDraftHold::getHeldAt($revision),
+      pht('A repeated `submit-draft` should not restart the hold\'s timer.'));
+    $this->assertEqual(
+      array('ReviewHelperHoldRequestWorker'),
+      $this->loadQueuedTaskClasses($revision),
+      pht('A repeated `submit-draft` should not request another review.'));
+    $submissions = array_keys(
+      $this->loadTransactionTypes($revision),
+      DifferentialSubmitDraftTransaction::TRANSACTIONTYPE);
+    $this->assertEqual(
+      1,
+      count($submissions),
+      pht('A repeated `submit-draft` should not add another story.'));
+  }
+
   public function testRevisionHeldAsDraftByTheAuthorIsUnchanged() {
     $env = $this->configureHold();
     $author = $this->generateNewTestUser();
