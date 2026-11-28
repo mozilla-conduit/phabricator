@@ -77,6 +77,19 @@ final class ReviewHelperDraftHoldTestCase extends PhabricatorTestCase {
       pht('A private revision should be published without a hold.'));
   }
 
+  public function testPrivateRevisionIsNotHeldWhenReviewHelperAllowsIt() {
+    $env = $this->configure(
+      array('reviewhelper.allow-private-revisions' => true));
+    $revision = $this->newDraft()
+      ->setViewPolicy('PHID-PROJ-securebugs');
+
+    $this->assertFalse(
+      ReviewHelperDraftHold::shouldHoldRevision($revision),
+      pht(
+        'A private revision should never be held, even when '.
+        '`reviewhelper.allow-private-revisions` is on.'));
+  }
+
   public function testRevisionHeldAsDraftByTheAuthorIsNotHeld() {
     $env = $this->configure();
     $revision = $this->newDraft()
