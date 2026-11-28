@@ -202,7 +202,23 @@ final class DifferentialRevisionRequestReviewTransaction
     }
   }
 
+  /**
+   * @phutil-external-symbol class ReviewHelperDraftHold
+   * @phutil-external-symbol class ReviewHelperReleaseHoldTransaction
+   */
   public function getTitleForFeed() {
+    // Say when this published a revision held for AI review before the hold
+    // was released.
+    $hold_reason = $this->getMetadataValue(
+      ReviewHelperDraftHold::METADATA_PUBLISH_REASON);
+    $hold_title = ReviewHelperReleaseHoldTransaction::renderFeedTitle(
+      $hold_reason,
+      $this->renderAuthor(),
+      $this->renderObject());
+    if ($hold_title !== null) {
+      return $hold_title;
+    }
+
     $source = $this->getDraftPromotionSource();
 
     switch ($source) {
