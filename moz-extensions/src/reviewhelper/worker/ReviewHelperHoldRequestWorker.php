@@ -89,6 +89,10 @@ final class ReviewHelperHoldRequestWorker extends PhabricatorWorker {
           $revision,
           ReviewHelperReleaseHoldTransaction::REASON_ALREADY_REVIEWED);
         break;
+      default:
+        // Any other status means the review is under way. Review Helper's
+        // review or the sweep's timeout will release the hold.
+        break;
     }
   }
 
