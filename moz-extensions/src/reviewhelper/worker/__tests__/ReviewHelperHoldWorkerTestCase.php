@@ -32,6 +32,29 @@ final class ReviewHelperHoldWorkerTestCase
       pht('The timeline should record why the revision was published.'));
   }
 
+  public function testTimeoutStoryNamesTheRevisionAuthor() {
+    $env = $this->configureHold(
+      array('reviewhelper.draft-hold.timeout' => 0));
+    $author = $this->generateNewTestUser();
+    $revision = $this->holdRevision($this->newDraftRevision($author));
+
+    $this->runSweep();
+
+    $release = id(new DifferentialTransactionQuery())
+      ->setViewer(PhabricatorUser::getOmnipotentUser())
+      ->withObjectPHIDs(array($revision->getPHID()))
+      ->withTransactionTypes(
+        array(ReviewHelperReleaseHoldTransaction::TRANSACTIONTYPE))
+      ->needHandles(true)
+      ->executeOne();
+
+    $this->assertTrue(
+      strpos($release->getTitleForTextMail(), $author->getUsername()) !== false,
+      pht(
+        'The timeout story should say whose behalf Review Helper published '.
+        'the revision on.'));
+  }
+
   public function testSweepLeavesRevisionThatIsNotOverdue() {
     $env = $this->configureHold();
     $revision = $this->holdRevision(

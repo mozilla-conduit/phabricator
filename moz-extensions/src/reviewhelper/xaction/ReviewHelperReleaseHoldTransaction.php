@@ -85,9 +85,10 @@ final class ReviewHelperReleaseHoldTransaction
     switch ($this->getNewValue()) {
       case self::REASON_NO_FINDINGS:
         return pht(
-          '%s published this revision for review because Review Helper '.
-          'found no issues.',
-          $this->renderAuthor());
+          '%s published this revision for review on behalf of %s because '.
+          'Review Helper found no issues.',
+          $this->renderAuthor(),
+          $this->renderRevisionAuthor());
       case self::REASON_AUTHOR_UPDATED:
         return pht(
           '%s published this revision for review by updating it after '.
@@ -95,25 +96,36 @@ final class ReviewHelperReleaseHoldTransaction
           $this->renderAuthor());
       case self::REASON_ALREADY_REVIEWED:
         return pht(
-          '%s published this revision for review because Review Helper had '.
-          'already reviewed it.',
-          $this->renderAuthor());
+          '%s published this revision for review on behalf of %s because '.
+          'Review Helper had already reviewed it.',
+          $this->renderAuthor(),
+          $this->renderRevisionAuthor());
       case self::REASON_SERVICE_ERROR:
         return pht(
-          '%s published this revision for review because Review Helper could '.
-          'not review it: %s',
+          '%s published this revision for review on behalf of %s because '.
+          'Review Helper could not review it: %s',
           $this->renderAuthor(),
+          $this->renderRevisionAuthor(),
           $this->getMetadataValue(self::METADATA_ERROR));
       case self::REASON_TIMEOUT:
         return pht(
-          '%s published this revision for review because Review Helper did '.
-          'not finish reviewing it in time.',
-          $this->renderAuthor());
+          '%s published this revision for review on behalf of %s because '.
+          'Review Helper did not finish reviewing it in time.',
+          $this->renderAuthor(),
+          $this->renderRevisionAuthor());
       default:
         return pht(
           '%s published this revision for review.',
           $this->renderAuthor());
     }
+  }
+
+  /**
+   * Names the revision's author, since most releases are made for them by
+   * Review Helper rather than by the author.
+   */
+  private function renderRevisionAuthor() {
+    return $this->renderHandle($this->getObject()->getAuthorPHID());
   }
 
   public function getTitleForFeed() {
