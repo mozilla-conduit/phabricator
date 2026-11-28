@@ -28,10 +28,10 @@ final class ReviewHelperHoldRequestWorker extends PhabricatorWorker {
   }
 
   protected function doWork() {
-    $viewer = PhabricatorUser::getOmnipotentUser();
+    $omnipotent_viewer = PhabricatorUser::getOmnipotentUser();
 
     $revision = id(new DifferentialRevisionQuery())
-      ->setViewer($viewer)
+      ->setViewer($omnipotent_viewer)
       ->withPHIDs(array($this->getTaskDataValue('revisionPHID')))
       ->needDiffIDs(true)
       ->needReviewers(true)
@@ -45,7 +45,7 @@ final class ReviewHelperHoldRequestWorker extends PhabricatorWorker {
     }
 
     $author = id(new PhabricatorPeopleQuery())
-      ->setViewer($viewer)
+      ->setViewer($omnipotent_viewer)
       ->withPHIDs(array($revision->getAuthorPHID()))
       ->executeOne();
     if (!$author) {
