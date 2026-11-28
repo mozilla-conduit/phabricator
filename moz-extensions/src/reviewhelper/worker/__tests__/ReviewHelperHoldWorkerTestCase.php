@@ -121,6 +121,15 @@ final class ReviewHelperHoldWorkerTestCase
         'published.'));
   }
 
+  public function testSweepIsNotRetried() {
+    $this->assertEqual(
+      0,
+      id(new ReviewHelperHoldSweepWorker(array()))->getMaximumRetryCount(),
+      pht(
+        'A failed sweep should not be retried, since the trigger queues a new '.
+        'one every minute.'));
+  }
+
   private function runSweep(): void {
     id(new ReviewHelperHoldSweepWorker(array()))->executeTask();
   }
