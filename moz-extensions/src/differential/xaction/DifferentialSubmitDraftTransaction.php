@@ -14,9 +14,10 @@
  * the repository without phab-bot knowing about them. Today the only hold is
  * the AI review hold (see `ReviewHelperDraftHold`).
  *
- * It has no effect on a revision that is already published or that the author
- * is holding as a draft, so it never fails phab-bot's edit. This is only
- * available through Conduit and doesn't appear in the revision's action menu.
+ * It has no effect on a revision that is already published, already held, or
+ * that the author is holding as a draft, so it never fails phab-bot's edit.
+ * This is only available through Conduit and doesn't appear in the revision's
+ * action menu.
  */
 final class DifferentialSubmitDraftTransaction
   extends DifferentialRevisionActionTransaction {
@@ -40,10 +41,13 @@ final class DifferentialSubmitDraftTransaction
 
   public function generateOldValue($object) {
     // Report "already submitted" for anything we wouldn't publish, so the
-    // transaction is dropped as having no effect.
+    // transaction is dropped as having no effect. A revision that was ever
+    // held has been submitted already, so a repeated `submit-draft` (like a
+    // phab-bot retry) can't restart its hold.
     return !$object->isDraft() ||
       $object->getShouldBroadcast() ||
-      $object->getHoldAsDraft();
+      $object->getHoldAsDraft() ||
+      ReviewHelperDraftHold::wasEverHeld($object);
   }
 
   public function generateNewValue($object, $value) {
