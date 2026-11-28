@@ -161,6 +161,33 @@ final class ReviewHelperReleaseHoldTransaction
     }
   }
 
+  /**
+   * Renders the feed story for "Request Review" when it ends a hold early, or
+   * `null` if the usual story says enough.
+   */
+  public static function renderFeedTitle(
+    ?string $reason,
+    $author,
+    $object) {
+
+    switch ($reason) {
+      case self::REASON_SKIPPED_REVIEW:
+        return pht(
+          '%s published %s for review before Review Helper finished '.
+          'reviewing it.',
+          $author,
+          $object);
+      case self::REASON_SKIPPED_FINDINGS:
+        return pht(
+          '%s published %s for review without updating it after Review '.
+          'Helper\'s review.',
+          $author,
+          $object);
+      default:
+        return null;
+    }
+  }
+
   public function getTitleForFeed() {
     return pht(
       '%s published %s for review.',

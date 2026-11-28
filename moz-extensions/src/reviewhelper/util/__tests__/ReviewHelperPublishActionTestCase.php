@@ -101,6 +101,30 @@ final class ReviewHelperPublishActionTestCase
         'review, so the timeline and the ETL can see it.'));
   }
 
+  public function testFeedSaysTheReviewWasSkipped() {
+    $env = $this->configureHold();
+    $author = $this->generateNewTestUser();
+    $revision = $this->holdRevision($this->newDraftRevision($author));
+
+    $this->requestReview($author, $revision);
+
+    $xaction = id(new DifferentialTransactionQuery())
+      ->setViewer(PhabricatorUser::getOmnipotentUser())
+      ->withObjectPHIDs(array($revision->getPHID()))
+      ->withTransactionTypes(
+        array(DifferentialRevisionRequestReviewTransaction::TRANSACTIONTYPE))
+      ->needHandles(true)
+      ->executeOne();
+
+    $this->assertTrue(
+      strpos(
+        $xaction->getTitleForFeed(),
+        'before Review Helper finished reviewing it') !== false,
+      pht(
+        'The feed story should say the revision was published before Review '.
+        'Helper finished, like the timeline story.'));
+  }
+
   public function testPublishingWithUnaddressedFindingsIsRecorded() {
     $env = $this->configureHold();
     $author = $this->generateNewTestUser();
