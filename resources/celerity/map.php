@@ -9,7 +9,7 @@ return array(
   'names' => array(
     'core.pkg.css' => '69647746',
     'core.pkg.js' => 'a9804cce',
-    'differential.pkg.css' => '4f5e39bb',
+    'differential.pkg.css' => 'b659c1f1',
     'differential.pkg.js' => '84b4ced4',
     'diffusion.pkg.css' => '42c75c37',
     'diffusion.pkg.js' => '78c9885d',
@@ -44,7 +44,7 @@ return array(
     'rsrc/css/application/diff/diff-tree-view.css' => 'a6d427b3',
     'rsrc/css/application/diff/inline-comment-summary.css' => '81eb368d',
     'rsrc/css/application/differential/add-comment.css' => '7e5900d9',
-    'rsrc/css/application/differential/changeset-view.css' => 'f16652a7',
+    'rsrc/css/application/differential/changeset-view.css' => 'bf8f8f86',
     'rsrc/css/application/differential/core.css' => 'f91b0c56',
     'rsrc/css/application/differential/phui-inline-comment.css' => '2969fc99',
     'rsrc/css/application/differential/revision-comment.css' => '7dbc8d1d',
@@ -457,7 +457,7 @@ return array(
     'conduit-api-css' => 'ce2cfc41',
     'config-options-css' => '16c920ae',
     'diff-tree-view-css' => 'a6d427b3',
-    'differential-changeset-view-css' => 'f16652a7',
+    'differential-changeset-view-css' => 'bf8f8f86',
     'differential-core-view-css' => 'f91b0c56',
     'differential-revision-add-comment-css' => '7e5900d9',
     'differential-revision-comment-css' => '7dbc8d1d',
@@ -1591,6 +1591,9 @@ return array(
     'bcec20f0' => array(
       'phui-theme-css',
     ),
+    'bf8f8f86' => array(
+      'phui-inline-comment-view-css',
+    ),
     'c03f2fb4' => array(
       'javelin-install',
     ),
@@ -1705,9 +1708,6 @@ return array(
     ),
     'ee77366f' => array(
       'aphront-dialog-view-css',
-    ),
-    'f16652a7' => array(
-      'phui-inline-comment-view-css',
     ),
     'f340a484' => array(
       'javelin-install',
