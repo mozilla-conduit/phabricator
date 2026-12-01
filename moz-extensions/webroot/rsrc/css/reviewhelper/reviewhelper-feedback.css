@@ -6,7 +6,7 @@
   display: flex;
   align-items: center;
   border-top: 1px solid #c7ccd1;
-  background: #f7f7f9;
+  background: {$grey.button.color};
   font-size: 12px;
 }
 

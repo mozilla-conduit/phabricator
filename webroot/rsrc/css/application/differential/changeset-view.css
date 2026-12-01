@@ -102,6 +102,16 @@
   background: {$new-background};
 }
 
+.differential-diff td a.differential-source-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+}
+
+.differential-diff td a.differential-source-link:hover {
+  text-decoration-style: solid;
+}
+
 .differential-diff td.old-rebase {
   background: #ffeeee;
 }
