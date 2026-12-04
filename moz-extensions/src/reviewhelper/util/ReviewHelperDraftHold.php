@@ -1,0 +1,296 @@
+<?php
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+/**
+ * Tracks revisions held in draft while Review Helper reviews them.
+ *
+ * A new revision in an allow-listed repository stays in draft until the author
+ * publishes it, Review Helper finds nothing, or the review fails or times out.
+ * The hold always fails open: anything unexpected publishes the revision.
+ *
+ * The hold state is stored as a revision property, and a revision is only held
+ * while it is also still an unbroadcast draft, so publishing it by any route
+ * (including "Request Review") ends the hold.
+ */
+final class ReviewHelperDraftHold extends Phobject {
+
+  const PROPERTY_HOLD = 'reviewhelper.draft-hold';
+
+  // Waiting for Review Helper to post its review.
+  const STATUS_REVIEWING = 'reviewing';
+  // Review Helper posted findings, and the author has not responded yet.
+  const STATUS_FINDINGS = 'findings';
+  // The hold ended and the revision was published.
+  const STATUS_RELEASED = 'released';
+
+  // phab-bot submits new revisions within seconds of their creation, so an
+  // older revision is never held. This keeps every hold within the sweep's
+  // reach (see `ReviewHelperHoldSweepWorker`).
+  const MAXIMUM_REVISION_AGE = 86400; // 1 day
+
+/* -(  Eligibility  )-------------------------------------------------------- */
+
+  /**
+   * Whether a new revision should be held in draft for AI review.
+   *
+   * Call this after the revision's view policy has been set, since private
+   * revisions are never held.
+   */
+  public static function shouldHoldRevision(
+    DifferentialRevision $revision): bool {
+
+    if (!self::isConfigured()) {
+      return false;
+    }
+
+    if (!$revision->isDraft() || $revision->getShouldBroadcast()) {
+      return false;
+    }
+
+    if ($revision->getHoldAsDraft()) {
+      return false;
+    }
+
+    $age = PhabricatorTime::getNow() - $revision->getDateCreated();
+    if ($age > self::MAXIMUM_REVISION_AGE) {
+      return false;
+    }
+
+    $allowed_phids = PhabricatorEnv::getEnvConfig(
+      'reviewhelper.draft-hold.repository-phids');
+    if (!$allowed_phids) {
+      return false;
+    }
+
+    if (!in_array($revision->getRepositoryPHID(), $allowed_phids, true)) {
+      return false;
+    }
+
+    if (!self::isPublic($revision)) {
+      return false;
+    }
+
+    if (!ReviewHelperService::isEligibleForReview($revision)) {
+      return false;
+    }
+
+    return self::isAuthorInPilot($revision);
+  }
+
+  /**
+   * Whether the revision's author is in the pilot, when
+   * `reviewhelper.draft-hold.pilot-phids` limits the hold to those users and
+   * the members of those projects.
+   */
+  private static function isAuthorInPilot(
+    DifferentialRevision $revision): bool {
+
+    $pilot_phids = PhabricatorEnv::getEnvConfig(
+      'reviewhelper.draft-hold.pilot-phids');
+    if (!$pilot_phids) {
+      return true;
+    }
+
+    $author_phid = $revision->getAuthorPHID();
+    if (in_array($author_phid, $pilot_phids, true)) {
+      return true;
+    }
+
+    $project_type = PhabricatorProjectProjectPHIDType::TYPECONST;
+    $project_phids = array();
+    foreach ($pilot_phids as $phid) {
+      if (phid_get_type($phid) === $project_type) {
+        $project_phids[] = $phid;
+      }
+    }
+    if (!$project_phids) {
+      return false;
+    }
+
+    $projects = id(new PhabricatorProjectQuery())
+      ->setViewer(PhabricatorUser::getOmnipotentUser())
+      ->withPHIDs($project_phids)
+      ->withMemberPHIDs(array($author_phid))
+      ->setLimit(1)
+      ->execute();
+
+    return (bool)$projects;
+  }
+
+  /**
+   * Secure revisions are never held, even when
+   * `reviewhelper.allow-private-revisions` lets Review Helper review them.
+   */
+  private static function isPublic(DifferentialRevision $revision): bool {
+    $public_policies = array(
+      PhabricatorPolicies::POLICY_PUBLIC,
+      PhabricatorPolicies::POLICY_USER,
+    );
+
+    return in_array($revision->getViewPolicy(), $public_policies, true);
+  }
+
+  /**
+   * Whether the hold is switched on and Review Helper is set up well enough to
+   * release it. Without a bot username Phabricator can't tell when Review
+   * Helper has finished, so every held revision would wait for the timeout.
+   */
+  public static function isConfigured(): bool {
+    if (!PhabricatorEnv::getEnvConfig('reviewhelper.draft-hold.enabled')) {
+      return false;
+    }
+
+    if (!PhabricatorEnv::getEnvConfig('reviewhelper.url')) {
+      return false;
+    }
+
+    if (!PhabricatorEnv::getEnvConfig('reviewhelper.bot-username')) {
+      return false;
+    }
+
+    return true;
+  }
+
+/* -(  Hold State  )--------------------------------------------------------- */
+
+  /**
+   * The hold's status, or `null` if the revision is not currently held.
+   */
+  public static function getHoldStatus(
+    DifferentialRevision $revision): ?string {
+
+    if (!$revision->isDraft() || $revision->getShouldBroadcast()) {
+      return null;
+    }
+
+    $hold = $revision->getProperty(self::PROPERTY_HOLD);
+    if (!is_array($hold)) {
+      return null;
+    }
+
+    $status = idx($hold, 'status');
+    $held_statuses = array(self::STATUS_REVIEWING, self::STATUS_FINDINGS);
+    if (in_array($status, $held_statuses, true)) {
+      return $status;
+    }
+
+    return null;
+  }
+
+  public static function isHeld(DifferentialRevision $revision): bool {
+    return self::getHoldStatus($revision) !== null;
+  }
+
+  /**
+   * Whether the revision was ever held, including holds that have ended.
+   */
+  public static function wasEverHeld(DifferentialRevision $revision): bool {
+    return self::getHeldAt($revision) !== null;
+  }
+
+  /**
+   * Whether an edit's transactions end a hold and publish the revision.
+   */
+  public static function releasesHold(array $xactions): bool {
+    $types = mpull($xactions, 'getTransactionType');
+    return in_array(
+      ReviewHelperReleaseHoldTransaction::TRANSACTIONTYPE,
+      $types,
+      true);
+  }
+
+  public static function isWaitingForReview(
+    DifferentialRevision $revision): bool {
+    return self::getHoldStatus($revision) === self::STATUS_REVIEWING;
+  }
+
+  public static function hasFindings(DifferentialRevision $revision): bool {
+    return self::getHoldStatus($revision) === self::STATUS_FINDINGS;
+  }
+
+  public static function getHeldAt(DifferentialRevision $revision): ?int {
+    $hold = $revision->getProperty(self::PROPERTY_HOLD);
+    if (!is_array($hold)) {
+      return null;
+    }
+
+    return idx($hold, 'heldAt');
+  }
+
+  public static function startHold(DifferentialRevision $revision): void {
+    $revision->setProperty(
+      self::PROPERTY_HOLD,
+      array(
+        'status' => self::STATUS_REVIEWING,
+        'heldAt' => PhabricatorTime::getNow(),
+      ));
+  }
+
+  public static function recordFindings(DifferentialRevision $revision): void {
+    self::updateHold($revision, array('status' => self::STATUS_FINDINGS));
+  }
+
+  public static function releaseHold(
+    DifferentialRevision $revision,
+    string $reason): void {
+
+    self::updateHold(
+      $revision,
+      array(
+        'status' => self::STATUS_RELEASED,
+        'reason' => $reason,
+        'releasedAt' => PhabricatorTime::getNow(),
+      ));
+  }
+
+/* -(  Publishing  )--------------------------------------------------------- */
+
+  /**
+   * Publishes a held revision on behalf of the Review Helper application. Has
+   * no effect if the revision is no longer held.
+   */
+  public static function publishHeldRevision(
+    DifferentialRevision $revision,
+    string $reason,
+    ?string $error = null): void {
+
+    MozLogger::log(
+      'Publishing revision held for AI review',
+      'reviewhelper.draft-hold.publish',
+      array('Fields' => array(
+        'revision_id' => $revision->getID(),
+        'reason' => $reason,
+        'error' => $error,
+      )));
+
+    $xactions = array(
+      ReviewHelperReleaseHoldTransaction::newTransaction($reason, $error),
+    );
+
+    $content_source = PhabricatorContentSource::newForSource(
+      PhabricatorDaemonContentSource::SOURCECONST);
+
+    id(new DifferentialTransactionEditor())
+      ->setActor(PhabricatorUser::getOmnipotentUser())
+      ->setActingAsPHID(id(new PhabricatorReviewHelperApplication())->getPHID())
+      ->setContentSource($content_source)
+      ->setContinueOnNoEffect(true)
+      ->setContinueOnMissingFields(true)
+      ->applyTransactions($revision, $xactions);
+  }
+
+  private static function updateHold(
+    DifferentialRevision $revision,
+    array $changes): void {
+
+    $hold = $revision->getProperty(self::PROPERTY_HOLD);
+    if (!is_array($hold)) {
+      $hold = array();
+    }
+
+    $revision->setProperty(self::PROPERTY_HOLD, $changes + $hold);
+  }
+
+}
