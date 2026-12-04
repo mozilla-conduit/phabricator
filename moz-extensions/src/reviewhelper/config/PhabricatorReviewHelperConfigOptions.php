@@ -92,6 +92,15 @@ extends PhabricatorApplicationConfigOptions {
         ->setDescription(pht('Repositories where new revisions are held in ' .
           'draft for AI review. If empty, no revisions are held.')),
       $this->newOption(
+        'reviewhelper.draft-hold.pilot-phids',
+        'custom:PhabricatorUserOrProjectListConfigType',
+        array()
+      )
+        ->setDescription(pht('Limit the hold to revisions by these users, or ' .
+          'by members of these projects, for a pilot. Members of a ' .
+          'project\'s subprojects count as members. If empty, revisions by ' .
+          'every author are held.')),
+      $this->newOption(
         'reviewhelper.draft-hold.timeout',
         'int',
         1200

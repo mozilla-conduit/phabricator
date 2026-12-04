@@ -50,6 +50,7 @@ abstract class ReviewHelperDraftHoldFixtureTestCase
 
     $config = $overrides + array(
       'reviewhelper.draft-hold.enabled' => true,
+      'reviewhelper.draft-hold.pilot-phids' => array(),
       'reviewhelper.draft-hold.repository-phids' => array(
         $this->getRepository()->getPHID(),
       ),
@@ -85,6 +86,35 @@ abstract class ReviewHelperDraftHoldFixtureTestCase
       ->createNewUser($user, $email);
 
     return $user;
+  }
+
+  /**
+   * Creates a project whose only member is `$member`.
+   */
+  protected function newProjectWithMember(
+    PhabricatorUser $member): PhabricatorProject {
+
+    $project = PhabricatorProject::initializeNewProject($member);
+    $xactions = array(
+      id(new PhabricatorProjectTransaction())
+        ->setTransactionType(PhabricatorProjectNameTransaction::TRANSACTIONTYPE)
+        ->setNewValue(pht('AI Review Pilot %s', $this->getNextObjectSeed())),
+      id(new PhabricatorProjectTransaction())
+        ->setTransactionType(PhabricatorTransactions::TYPE_EDGE)
+        ->setMetadataValue(
+          'edge:type',
+          PhabricatorProjectProjectHasMemberEdgeType::EDGECONST)
+        ->setNewValue(
+          array('=' => array($member->getPHID() => $member->getPHID()))),
+    );
+
+    id(new PhabricatorProjectTransactionEditor())
+      ->setActor($member)
+      ->setContentSource($this->newContentSource())
+      ->setContinueOnNoEffect(true)
+      ->applyTransactions($project, $xactions);
+
+    return $project;
   }
 
   /**
