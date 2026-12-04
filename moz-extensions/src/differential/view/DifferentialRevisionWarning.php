@@ -15,7 +15,53 @@ class DifferentialRevisionWarning extends Phobject {
     $this->warnings[] = id(new DifferentialAIChangeView())
       ->setViewer($viewer)
       ->setRevision($revision);
+    $this->warnings[] = $this->createAIReviewHoldWarning($viewer, $revision);
     return $this->warnings;
+  }
+
+  /**
+   * Explain why a revision is still in draft while it is held for AI review.
+   */
+  public function createAIReviewHoldWarning($viewer, $revision) {
+    $status = ReviewHelperDraftHold::getHoldStatus($revision);
+    if ($status === null) {
+      return null;
+    }
+
+    $is_author = ($viewer->getPHID() === $revision->getAuthorPHID());
+
+    $warning = id(new PHUIInfoView())
+      ->setSeverity(PHUIInfoView::SEVERITY_NOTICE);
+
+    if ($status === ReviewHelperDraftHold::STATUS_REVIEWING) {
+      $timeout = PhabricatorEnv::getEnvConfig(
+        'reviewhelper.draft-hold.timeout');
+      $warning->setTitle(pht('Review Helper is reviewing this revision.'));
+      $warning->appendChild(pht(
+        'This revision will be sent to reviewers when Review Helper finds no '.
+        'issues, or after %s minute(s) if it has not finished.',
+        new PhutilNumber(ceil($timeout / 60))));
+    } else {
+      $warning->setTitle(pht('Review Helper found issues in this revision.'));
+      if ($is_author) {
+        $warning->appendChild(pht(
+          'Address the findings by updating the diff. This revision will be '.
+          'sent to reviewers when you update the diff or publish it. '.
+          'Replying to the findings does not send it.'));
+      } else {
+        $warning->appendChild(pht(
+          'This revision will be sent to reviewers once its author updates '.
+          'the diff or publishes it.'));
+      }
+    }
+
+    if ($is_author) {
+      $warning->appendChild(phutil_tag('p', array(), pht(
+        'You can send it to reviewers at any time with "%s".',
+        ReviewHelperDraftHold::getPublishActionLabel($revision, true))));
+    }
+
+    return $warning->render();
   }
 
   public function createSecurityWarning($viewer, $revision) {
