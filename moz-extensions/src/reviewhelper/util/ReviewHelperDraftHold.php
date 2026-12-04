@@ -72,7 +72,51 @@ final class ReviewHelperDraftHold extends Phobject {
       return false;
     }
 
-    return ReviewHelperService::isEligibleForReview($revision);
+    if (!ReviewHelperService::isEligibleForReview($revision)) {
+      return false;
+    }
+
+    return self::isAuthorInPilot($revision);
+  }
+
+  /**
+   * Whether the revision's author is in the pilot, when
+   * `reviewhelper.draft-hold.pilot-phids` limits the hold to those users and
+   * the members of those projects.
+   */
+  private static function isAuthorInPilot(
+    DifferentialRevision $revision): bool {
+
+    $pilot_phids = PhabricatorEnv::getEnvConfig(
+      'reviewhelper.draft-hold.pilot-phids');
+    if (!$pilot_phids) {
+      return true;
+    }
+
+    $author_phid = $revision->getAuthorPHID();
+    if (in_array($author_phid, $pilot_phids, true)) {
+      return true;
+    }
+
+    $project_type = PhabricatorProjectProjectPHIDType::TYPECONST;
+    $project_phids = array();
+    foreach ($pilot_phids as $phid) {
+      if (phid_get_type($phid) === $project_type) {
+        $project_phids[] = $phid;
+      }
+    }
+    if (!$project_phids) {
+      return false;
+    }
+
+    $projects = id(new PhabricatorProjectQuery())
+      ->setViewer(PhabricatorUser::getOmnipotentUser())
+      ->withPHIDs($project_phids)
+      ->withMemberPHIDs(array($author_phid))
+      ->setLimit(1)
+      ->execute();
+
+    return (bool)$projects;
   }
 
   /**

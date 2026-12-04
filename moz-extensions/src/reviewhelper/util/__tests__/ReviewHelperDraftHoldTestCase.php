@@ -192,6 +192,7 @@ final class ReviewHelperDraftHoldTestCase extends PhabricatorTestCase {
   private function configure(array $overrides = array()): PhabricatorScopedEnv {
     $config = $overrides + array(
       'reviewhelper.draft-hold.enabled' => true,
+      'reviewhelper.draft-hold.pilot-phids' => array(),
       'reviewhelper.draft-hold.repository-phids' => array(
         self::REPOSITORY_PHID,
       ),
