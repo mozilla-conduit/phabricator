@@ -44,6 +44,14 @@ final class CodeNavEventListener extends PhabricatorEventListener {
       return;
     }
 
+    // Diffs are analyzed when they are uploaded, but the latest one may have
+    // been uploaded before analysis was turned on, or its analysis may have
+    // expired.
+    $diff_ids = $revision->getDiffIDs();
+    if ($diff_ids && $context->isAnalysisEnabled()) {
+      CodeNavAnalyzeDiffWorker::queueIfMissing(max($diff_ids));
+    }
+
     // The behavior can't declare these core dependencies itself.
     require_celerity_resource('javelin-quicksand');
     require_celerity_resource('javelin-request');
