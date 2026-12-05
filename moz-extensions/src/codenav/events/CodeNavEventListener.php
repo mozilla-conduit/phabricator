@@ -66,6 +66,10 @@ final class CodeNavEventListener extends PhabricatorEventListener {
       'codenav',
       array(
         'popoverURI' => '/codenav/popover/',
+        // Marks for identifiers the stack changes, if diffs are analyzed.
+        'annotationsURI' => $context->isAnalysisEnabled()
+          ? '/codenav/annotations/'
+          : null,
         'loadingText' => pht('Loading...'),
         'errorText' => pht('Could not load symbol information.'),
         'timeoutText' => pht(

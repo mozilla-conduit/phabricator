@@ -23,6 +23,7 @@ final class CodeNavContext extends Phobject {
   // Loaded on first use; false means "not loaded yet".
   private $fileAnalysis = false;
   private $occurrence = false;
+  private $stackResolver;
 
   public function setViewer(PhabricatorUser $viewer) {
     $this->viewer = $viewer;
@@ -199,6 +200,19 @@ final class CodeNavContext extends Phobject {
       }
     }
     return $this->occurrence;
+  }
+
+  /**
+   * @return CodeNavStackResolver
+   */
+  public function getStackResolver() {
+    if (!$this->stackResolver) {
+      $this->stackResolver = CodeNavStack::newResolver(
+        $this->viewer,
+        $this->revision,
+        $this->changeset->getDiff());
+    }
+    return $this->stackResolver;
   }
 
   /**
