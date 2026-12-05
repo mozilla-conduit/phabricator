@@ -67,3 +67,26 @@
 .codenav-popover-spinner {
   margin-right: 6px;
 }
+
+/* Identifiers that refer to symbols the stack changes. */
+.differential-diff span.codenav-stack-defined {
+  text-decoration: underline dotted {$blue};
+  text-underline-offset: 3px;
+}
+
+.differential-diff span.codenav-stack-changed {
+  text-decoration: underline dashed {$blue};
+  text-underline-offset: 3px;
+}
+
+/* A call that may still pass the arguments of an old signature. */
+.differential-diff span.codenav-stack-signature {
+  text-decoration: underline wavy {$orange};
+  text-underline-offset: 3px;
+}
+
+/* A use of a symbol the stack removed. */
+.differential-diff span.codenav-stack-removed {
+  text-decoration: underline wavy {$red};
+  text-underline-offset: 3px;
+}

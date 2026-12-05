@@ -29,6 +29,7 @@ final class PhabricatorCodeNavApplication extends PhabricatorApplication {
     return array(
       '/codenav/' => array(
         'popover/' => 'CodeNavPopoverController',
+        'annotations/' => 'CodeNavAnnotationsController',
       ),
     );
   }

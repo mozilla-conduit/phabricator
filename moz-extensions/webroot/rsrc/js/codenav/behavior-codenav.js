@@ -23,14 +23,152 @@ JX.behavior('codenav', function(config, statics) {
   // is a counter of new pages, so the page shown after going back is
   // tracked from "quicksand-redraw" instead.
   var page_id = JX.Quicksand ? JX.Quicksand.getCurrentPageID() : null;
+
+  var markClasses = {
+    defined: 'codenav-stack-defined',
+    changed: 'codenav-stack-changed',
+    signature: 'codenav-stack-signature',
+    removed: 'codenav-stack-removed'
+  };
+
+  // Tables already marked. A replaced table is a new one.
+  statics.markedTables = statics.markedTables || new WeakSet();
+  var markedTables = statics.markedTables;
+
+  function loadMarks(page_config, page_id) {
+    var changesets = JX.DOM.scry(
+      document.body,
+      'div',
+      'differential-changeset');
+    if (!changesets.length) {
+      return;
+    }
+
+    // Any changeset of the diff identifies it. When two diffs are compared,
+    // the old side belongs to the other diff, so marks would be wrong there.
+    var data = JX.Stratcom.getData(changesets[0]);
+    if (!data.right || data.left !== data.right) {
+      return;
+    }
+
+    var request = new JX.Request(page_config.annotationsURI, function(r) {
+      statics.marks[page_id] = r.marks || {};
+      // The functions of the first run, which installed everything; this
+      // run may have returned early.
+      statics.applyMarks();
+    });
+    request.setData({changesetID: data.right});
+    request.send();
+  }
+
+  function applyMarks() {
+    var marks = statics.marks[statics.pageID];
+    if (!marks) {
+      return;
+    }
+
+    var changesets = JX.DOM.scry(
+      document.body,
+      'div',
+      'differential-changeset');
+    for (var ii = 0; ii < changesets.length; ii++) {
+      var data = JX.Stratcom.getData(changesets[ii]);
+      if (!data.right || data.left !== data.right) {
+        continue;
+      }
+      var list = marks[data.right];
+      if (!list) {
+        continue;
+      }
+      var table = changesets[ii].querySelector('table.differential-diff');
+      if (!table || markedTables.has(table)) {
+        continue;
+      }
+      markedTables.add(table);
+      markTable(data.right, list);
+    }
+  }
+
+  // Each mark is [side, line, column, length, kind].
+  function markTable(changeset_id, list) {
+    for (var ii = 0; ii < list.length; ii++) {
+      var mark = list[ii];
+      var cell = getCodeCell(changeset_id, mark[0], mark[1]);
+      if (!cell) {
+        continue;
+      }
+      var token = getTokenAt(cell, mark[2]);
+      if (token && markClasses[mark[4]]) {
+        JX.DOM.alterClass(token, markClasses[mark[4]], true);
+      }
+    }
+  }
+
+  // The cell with the code of a line, which follows its line number cell.
+  function getCodeCell(changeset_id, side, line) {
+    var id = 'C' + changeset_id + (side === 'old' ? 'O' : 'N') + 'L' + line;
+    var number = document.getElementById(id);
+    if (!number) {
+      return null;
+    }
+    for (var node = number.nextElementSibling; node;
+        node = node.nextElementSibling) {
+      if (node.nodeName === 'TD' && !node.classList.contains('copy')) {
+        return node;
+      }
+    }
+    return null;
+  }
+
+  // The name token starting at a column of a cell's text, counted as in
+  // the file (see getSourceText()).
+  function getTokenAt(cell, col) {
+    var offset = 0;
+    var found = null;
+    var visit = function(node) {
+      if (found || offset > col) {
+        return;
+      }
+      if (node.nodeType === Node.TEXT_NODE) {
+        offset += node.nodeValue.length;
+        return;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE ||
+          node.hasAttribute('data-aural')) {
+        return;
+      }
+      if (offset === col && node !== cell && isNameToken(node)) {
+        found = node;
+        return;
+      }
+      var copy = node.getAttribute('data-copy-text');
+      if (copy !== null) {
+        offset += copy.length;
+        return;
+      }
+      for (var child = node.firstChild; child; child = child.nextSibling) {
+        visit(child);
+      }
+    };
+    visit(cell);
+    return found;
+  }
+
   statics.pages = statics.pages || {};
   statics.pages[page_id] = config;
   statics.pageID = page_id;
+
+  // Marks for identifiers the stack changes, by page and changeset.
+  statics.marks = statics.marks || {};
+  if (config.annotationsURI) {
+    loadMarks(config, page_id);
+  }
 
   if (statics.installed) {
     return;
   }
   statics.installed = true;
+  statics.applyMarks = applyMarks;
 
   // The configuration of the page being shown, or null if code navigation
   // is off on it.
@@ -538,6 +676,18 @@ JX.behavior('codenav', function(config, statics) {
       }
     })
     .register();
+
+  // Changesets render lazily, and their content is replaced e.g. to show
+  // more context, so marks are applied to each table as it appears.
+  var markTimer = null;
+  new MutationObserver(function() {
+    if (markTimer === null) {
+      markTimer = setTimeout(function() {
+        markTimer = null;
+        applyMarks();
+      }, 100);
+    }
+  }).observe(document.body, {childList: true, subtree: true});
 
   // Leaving a page with Quicksand leaves nothing of it open or highlighted.
   JX.Stratcom.listen('quicksand-redraw', null, function(e) {
