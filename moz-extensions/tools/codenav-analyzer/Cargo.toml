@@ -1,0 +1,19 @@
+[package]
+name = "codenav-analyzer"
+version = "0.1.0"
+edition = "2021"
+license = "MPL-2.0"
+description = "Extracts symbols, scopes and identifier occurrences from source files for Phabricator code navigation."
+publish = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tree-sitter = "0.25"
+# The Gecko C++ grammar (understands Mozilla's macros), fetched by
+# fetch-grammars.sh: the crates.io release is from 2023.
+tree-sitter-mozcpp = { path = "vendor/rust-code-analysis/tree-sitter-mozcpp" }
+
+[profile.release]
+lto = true
+codegen-units = 1
