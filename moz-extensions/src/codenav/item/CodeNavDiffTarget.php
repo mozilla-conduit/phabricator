@@ -107,6 +107,44 @@ final class CodeNavDiffTarget extends CodeNavTarget {
     return sprintf('/D%d?id=%d', $this->revisionID, $this->diffID).$anchor;
   }
 
+  /**
+   * @return CodeNavDiffTarget|null
+   */
+  public static function newFromDictionary($dictionary) {
+    if (!is_array($dictionary) || idx($dictionary, 'type') !== 'diff') {
+      return null;
+    }
+
+    $side = idx($dictionary, 'side');
+    if ($side !== 'old' && $side !== 'new') {
+      return null;
+    }
+
+    $revision_id = self::readID($dictionary, 'revisionID');
+    $diff_id = self::readID($dictionary, 'diffID');
+    $changeset_id = self::readID($dictionary, 'changesetID');
+    $line = self::readID($dictionary, 'line');
+    if (!$revision_id || !$diff_id || !$changeset_id || !$line) {
+      return null;
+    }
+
+    $end_line = null;
+    if (idx($dictionary, 'endLine') !== null) {
+      $end_line = self::readID($dictionary, 'endLine');
+      if (!$end_line) {
+        return null;
+      }
+    }
+
+    return id(new self())
+      ->setRevisionID($revision_id)
+      ->setDiffID($diff_id)
+      ->setChangesetID($changeset_id)
+      ->setSide($side)
+      ->setLine($line)
+      ->setEndLine($end_line);
+  }
+
   public function toDictionary() {
     return array(
       'type' => 'diff',

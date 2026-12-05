@@ -38,4 +38,40 @@ abstract class CodeNavTarget extends Phobject {
   public function isExternal() {
     return false;
   }
+
+  /**
+   * Read a target dictionary the browser sent back. Only checks that the
+   * dictionary is well-formed; see the class documentation for what the
+   * caller must check before using it.
+   *
+   * @param wild $dictionary
+   * @return CodeNavTarget|null Null if the dictionary isn't a valid target
+   *   of a type that can be read back. Only diff targets can.
+   */
+  public static function newFromDictionary($dictionary) {
+    if (!is_array($dictionary)) {
+      return null;
+    }
+
+    switch (idx($dictionary, 'type')) {
+      case 'diff':
+        return CodeNavDiffTarget::newFromDictionary($dictionary);
+    }
+
+    return null;
+  }
+
+  /**
+   * A positive integer from a dictionary, or null.
+   */
+  final protected static function readID(array $dictionary, $key) {
+    $value = idx($dictionary, $key);
+    if (is_string($value) && preg_match('/^[1-9][0-9]{0,9}\z/', $value)) {
+      $value = (int)$value;
+    }
+    if (!is_int($value) || $value < 1) {
+      return null;
+    }
+    return $value;
+  }
 }
