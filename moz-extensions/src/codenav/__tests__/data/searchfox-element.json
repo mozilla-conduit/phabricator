@@ -1,0 +1,472 @@
+{
+ "normal": {
+  "Definitions (Element)": [
+   {
+    "path": "devtools/client/shared/sourceeditor/codemirror6/codemirror6.bundle.mjs",
+    "lines": [
+     {
+      "lno": 1,
+      "bounds": [
+       568719,
+       568726
+      ],
+      "line": "let t=[],e=[];function i(i){if(i<768)return!1;for(let n=0,r=t.length;;){let s=n+r>>1;if(i<t[s])r=s;e",
+      "context": "parser.props",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "normal"
+   },
+   {
+    "path": "devtools/client/shared/vendor/react-prop-types-dev.mjs",
+    "lines": [
+     {
+      "lno": 19,
+      "bounds": [
+       381,
+       388
+      ],
+      "line": "function z(a){if(\"object\"===typeof a&&null!==a){var u=a.$$typeof;switch(u){case c:switch(a=a.type,a)",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 29,
+      "bounds": [
+       0,
+       7
+      ],
+      "line": "Element: Element,",
+      "context": "reactIs_production_min",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "normal"
+   },
+   {
+    "path": "devtools/client/shared/vendor/react-prop-types.mjs",
+    "lines": [
+     {
+      "lno": 19,
+      "bounds": [
+       381,
+       388
+      ],
+      "line": "function z(a){if(\"object\"===typeof a&&null!==a){var u=a.$$typeof;switch(u){case c:switch(a=a.type,a)",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 29,
+      "bounds": [
+       0,
+       7
+      ],
+      "line": "Element: Element,",
+      "context": "reactIs_production_min",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "normal"
+   },
+   {
+    "path": "gfx/thebes/gfxUtils.h",
+    "lines": [
+     {
+      "lno": 453,
+      "bounds": [
+       0,
+       7
+      ],
+      "line": "Element,",
+      "context": "mozilla::ElementOrArray::Tag",
+      "contextsym": "T_mozilla::ElementOrArray::Tag"
+     }
+    ],
+    "path_kind": "normal"
+   },
+   {
+    "path": "remote/webdriver-bidi/modules/root/browsingContext.sys.mjs",
+    "lines": [
+     {
+      "lno": 77,
+      "bounds": [
+       0,
+       7
+      ],
+      "line": "Element: \"element\",",
+      "context": "ClipRectangleType",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "normal"
+   },
+   {
+    "path": "toolkit/content/vendor/react/react-transition-group.js",
+    "lines": [
+     {
+      "lno": 9,
+      "bounds": [
+       1185,
+       1192
+      ],
+      "line": "*/}n=n&&Object.prototype.hasOwnProperty.call(n,\"default\")?n.default:n;var c=\"function\"==typeof Symbo",
+      "context": "w",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "normal"
+   },
+   {
+    "path": "tools/lint/eslint/eslint-plugin-mozilla/lib/environments/privileged.mjs",
+    "lines": [
+     {
+      "lno": 168,
+      "bounds": [
+       0,
+       7
+      ],
+      "line": "Element: \"readonly\",",
+      "context": "globals",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ],
+  "Definitions (js::HeapSlot::Kind::Element)": [
+   {
+    "path": "js/src/gc/Barrier.h",
+    "lines": [
+     {
+      "lno": 972,
+      "bounds": [
+       22,
+       29
+      ],
+      "line": "enum Kind { Slot = 0, Element = 1 };",
+      "context": "js::HeapSlot::Kind",
+      "contextsym": "T_js::HeapSlot::Kind",
+      "peekRange": "972-972"
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ],
+  "Definitions (js::PropertyIndex::Kind::Element)": [
+   {
+    "path": "js/src/vm/Iteration.h",
+    "lines": [
+     {
+      "lno": 94,
+      "bounds": [
+       53,
+       60
+      ],
+      "line": "enum class Kind : uint32_t { DynamicSlot, FixedSlot, Element, Invalid };",
+      "context": "js::PropertyIndex::Kind",
+      "contextsym": "T_js::PropertyIndex::Kind"
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ],
+  "Definitions (js::jit::AliasSet::Flag::Element)": [
+   {
+    "path": "js/src/jit/MIR.h",
+    "lines": [
+     {
+      "lno": 364,
+      "bounds": [
+       0,
+       7
+      ],
+      "line": "Element = 1 << 1,           // A Value member of obj->elements or",
+      "context": "js::jit::AliasSet::Flag",
+      "contextsym": "T_js::jit::AliasSet::Flag",
+      "peekRange": "364-364"
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ],
+  "Definitions (mozilla::ExecutionTracerIntegration::NodeSubkind::Element)": [
+   {
+    "path": "js/xpconnect/src/ExecutionTracerIntegration.h",
+    "lines": [
+     {
+      "lno": 88,
+      "bounds": [
+       0,
+       7
+      ],
+      "line": "Element,",
+      "context": "mozilla::ExecutionTracerIntegration::NodeSubkind",
+      "contextsym": "T_mozilla::ExecutionTracerIntegration::NodeSubkind"
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ],
+  "Definitions (mozilla::intl::ListFormat::PartType::Element)": [
+   {
+    "path": "intl/components/src/ListFormat.h",
+    "lines": [
+     {
+      "lno": 119,
+      "bounds": [
+       0,
+       7
+      ],
+      "line": "Element,",
+      "context": "mozilla::intl::ListFormat::PartType",
+      "contextsym": "T_mozilla::intl::ListFormat::PartType"
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ],
+  "Definitions (mozilla::nsDisplayViewTransitionCapture::Kind::Element)": [
+   {
+    "path": "layout/painting/nsDisplayList.h",
+    "lines": [
+     {
+      "lno": 5597,
+      "bounds": [
+       0,
+       7
+      ],
+      "line": "Element,",
+      "context": "mozilla::nsDisplayViewTransitionCapture::Kind",
+      "contextsym": "T_mozilla::nsDisplayViewTransitionCapture::Kind"
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ],
+  "Definitions (xpc::GlobalProperties::Element)": [
+   {
+    "path": "js/xpconnect/src/xpcprivate.h",
+    "lines": [
+     {
+      "lno": 2172,
+      "bounds": [
+       5,
+       12
+      ],
+      "line": "bool Element : 1;",
+      "context": "xpc::GlobalProperties",
+      "contextsym": "T_xpc::GlobalProperties",
+      "peekRange": "2172-2172"
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ]
+ },
+ "third_party": {
+  "Definitions (Element)": [
+   {
+    "path": "third_party/node/node_modules/react-transition-group/dist/react-transition-group.min.js",
+    "lines": [
+     {
+      "lno": 9,
+      "bounds": [
+       1185,
+       1192
+      ],
+      "line": "*/}n=n&&Object.prototype.hasOwnProperty.call(n,\"default\")?n.default:n;var c=\"function\"==typeof Symbo",
+      "context": "w",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/webpack/lib/html/syntax.js",
+    "lines": [
+     {
+      "lno": 4112,
+      "bounds": [
+       0,
+       7
+      ],
+      "line": "Element: 3,",
+      "context": "NodeType",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   }
+  ]
+ },
+ "test": {
+  "Definitions (Element)": [
+   {
+    "path": "devtools/client/inspector/markup/test/events/lib_babel_6.21.0_min.js",
+    "lines": [
+     {
+      "lno": 24,
+      "bounds": [
+       11370,
+       11377
+      ],
+      "line": "generatedColumn:a.generatedColumn+(n.generatedOffset.generatedLine===a.generatedLine?n.generatedOffs",
+      "context": "browser",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "test"
+   },
+   {
+    "path": "dom/canvas/test/webgl-conf/checkout/deqp/temp_externs/w3c_dom1.js",
+    "lines": [
+     {
+      "lno": 586,
+      "bounds": [
+       9,
+       16
+      ],
+      "line": "function Element() {}",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "test"
+   },
+   {
+    "path": "dom/tests/mochitest/ajax/scriptaculous/lib/prototype.js",
+    "lines": [
+     {
+      "lno": 1284,
+      "bounds": [
+       25,
+       32
+      ],
+      "line": "if (!window.Element) var Element = {};",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "test"
+   },
+   {
+    "path": "testing/talos/talos/tests/dromaeo/lib/mootools.js",
+    "lines": [
+     {
+      "lno": 1263,
+      "bounds": [
+       4,
+       11
+      ],
+      "line": "var Element = new Native({",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "test"
+   },
+   {
+    "path": "testing/talos/talos/tests/dromaeo/tests/v8-raytrace.html",
+    "lines": [
+     {
+      "lno": 1137,
+      "bounds": [
+       4,
+       11
+      ],
+      "line": "var Element = new Object();",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "test"
+   },
+   {
+    "path": "testing/web-platform/tests/dom/idlharness.window.js",
+    "lines": [
+     {
+      "lno": 35,
+      "bounds": [
+       0,
+       7
+      ],
+      "line": "Element: ['element'],",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "test"
+   },
+   {
+    "path": "testing/web-platform/tests/fullscreen/idlharness.window.js",
+    "lines": [
+     {
+      "lno": 13,
+      "bounds": [
+       0,
+       7
+      ],
+      "line": "Element: ['document.createElementNS(null, \"test\")'],",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "test"
+   },
+   {
+    "path": "testing/web-platform/tests/pointerevents/idlharness.https.window.js",
+    "lines": [
+     {
+      "lno": 15,
+      "bounds": [
+       0,
+       7
+      ],
+      "line": "Element: ['document.body'],",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "test"
+   },
+   {
+    "path": "testing/web-platform/tests/pointerlock/idlharness.window.js",
+    "lines": [
+     {
+      "lno": 14,
+      "bounds": [
+       0,
+       7
+      ],
+      "line": "Element: [\"window.document.documentElement\"],",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "test"
+   },
+   {
+    "path": "testing/web-platform/tests/wai-aria/idlharness.window.js",
+    "lines": [
+     {
+      "lno": 11,
+      "bounds": [
+       0,
+       7
+      ],
+      "line": "Element: ['element'],",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "test"
+   }
+  ]
+ },
+ "*title*": "id:Element",
+ "*timedout*": false,
+ "*limits*": [
+  "result count limit"
+ ]
+}

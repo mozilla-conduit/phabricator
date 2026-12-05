@@ -1,0 +1,3218 @@
+{
+ "normal": {
+  "IDL (mozilla::PMFCDM::Init)": [
+   {
+    "path": "dom/media/ipc/PMFCDM.ipdl",
+    "lines": [
+     {
+      "lno": 116,
+      "bounds": [
+       6,
+       10
+      ],
+      "line": "async Init(MFCDMInitParamsIPDL params) returns (MFCDMInitResult result);",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ],
+  "IDL (mozilla::PRDD::Init)": [
+   {
+    "path": "dom/media/ipc/PRDD.ipdl",
+    "lines": [
+     {
+      "lno": 48,
+      "bounds": [
+       6,
+       10
+      ],
+      "line": "async Init(GfxVarUpdate[] vars, FileDescriptor? sandboxBroker,",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ],
+  "IDL (mozilla::PRemoteCDM::Init)": [
+   {
+    "path": "dom/media/ipc/PRemoteCDM.ipdl",
+    "lines": [
+     {
+      "lno": 94,
+      "bounds": [
+       6,
+       10
+      ],
+      "line": "async Init(RemoteCDMInitRequestIPDL request) returns (MediaResult result);",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ],
+  "IDL (mozilla::PRemoteDecoder::Init)": [
+   {
+    "path": "dom/media/ipc/PRemoteDecoder.ipdl",
+    "lines": [
+     {
+      "lno": 71,
+      "bounds": [
+       6,
+       10
+      ],
+      "line": "async Init() returns (InitResultIPDL result);",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ],
+  "IDL (mozilla_gfx::PGPU::Init)": [
+   {
+    "path": "gfx/ipc/PGPU.ipdl",
+    "lines": [
+     {
+      "lno": 64,
+      "bounds": [
+       6,
+       10
+      ],
+      "line": "async Init(GfxVarUpdate[] vars,",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ],
+  "IDL (mozilla_gfx::PVR::Init)": [
+   {
+    "path": "gfx/vr/ipc/PVR.ipdl",
+    "lines": [
+     {
+      "lno": 25,
+      "bounds": [
+       6,
+       10
+      ],
+      "line": "async Init(GfxVarUpdate[] vars, DevicePrefs devicePrefs);",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ],
+  "IDL (mozilla_gmp::PChromiumCDM::Init)": [
+   {
+    "path": "dom/media/gmp/PChromiumCDM.ipdl",
+    "lines": [
+     {
+      "lno": 29,
+      "bounds": [
+       6,
+       10
+      ],
+      "line": "async Init(bool aAllowDistinctiveIdentifier,",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ],
+  "IDL (mozilla_hwinference::PSpeechRecognition::Init)": [
+   {
+    "path": "dom/media/webspeech/recognition/PSpeechRecognition.ipdl",
+    "lines": [
+     {
+      "lno": 49,
+      "bounds": [
+       6,
+       10
+      ],
+      "line": "async Init(nsCString engineId, nsCString language, nsString[] phrases) returns (nsCString error);",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ],
+  "IDL (mozilla_ipc::PUtilityProcess::Init)": [
+   {
+    "path": "ipc/glue/PUtilityProcess.ipdl",
+    "lines": [
+     {
+      "lno": 104,
+      "bounds": [
+       6,
+       10
+      ],
+      "line": "async Init(FileDescriptor? sandboxBroker, bool canRecordReleaseTelemetry, bool aIsReadyForBackground",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ],
+  "Definitions ((anonymous)::Init)": [
+   {
+    "path": "media/libwebp/src/utils/thread_utils.h",
+    "lines": [
+     {
+      "lno": 52,
+      "bounds": [
+       7,
+       11
+      ],
+      "line": "void (*Init)(WebPWorker* const worker);",
+      "context": "(anonymous)",
+      "contextsym": "T_40df2aba4bc2b89a",
+      "peekRange": "52-52"
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ],
+  "Definitions ((anonymous)::init)": [
+   {
+    "path": "media/libvpx/libvpx/vpx_util/vpx_thread.h",
+    "lines": [
+     {
+      "lno": 55,
+      "bounds": [
+       7,
+       11
+      ],
+      "line": "void (*init)(VPxWorker *const worker);",
+      "context": "(anonymous)",
+      "contextsym": "T_b7ce4b3ab5cdb0e6",
+      "peekRange": "55-55"
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ],
+  "Definitions (AFM_Parser_FuncsRec_::init)": [
+   {
+    "path": "modules/freetype2/include/freetype/internal/psaux.h",
+    "lines": [
+     {
+      "lno": 1270,
+      "bounds": [
+       2,
+       6
+      ],
+      "line": "(*init)( AFM_Parser  parser,",
+      "context": "AFM_Parser_FuncsRec_",
+      "contextsym": "T_AFM_Parser_FuncsRec_",
+      "peekRange": "1269-1273"
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ]
+ },
+ "third_party": {
+  "Definitions ((anonymous)::init)": [
+   {
+    "path": "third_party/aom/aom_util/aom_thread.h",
+    "lines": [
+     {
+      "lno": 57,
+      "bounds": [
+       7,
+       11
+      ],
+      "line": "void (*init)(AVxWorker *const worker);",
+      "context": "(anonymous)",
+      "contextsym": "T_9619ff108dba3b9d",
+      "peekRange": "57-57"
+     }
+    ],
+    "path_kind": "third_party"
+   }
+  ],
+  "Definitions (INIT)": [
+   {
+    "path": "third_party/node/node_modules/redux/dist/redux.browser.mjs",
+    "lines": [
+     {
+      "lno": 1,
+      "bounds": [
+       317,
+       321
+      ],
+      "line": "function t(e){return`Minified Redux error #${e}; visit https://redux.js.org/Errors?code=${e} for the",
+      "context": "I",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/redux/dist/redux.legacy-esm.js",
+    "lines": [
+     {
+      "lno": 13,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "INIT: `@@redux/INIT${/* @__PURE__ */ randomString()}`,",
+      "context": "ActionTypes",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/redux/dist/redux.mjs",
+    "lines": [
+     {
+      "lno": 13,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "INIT: `@@redux/INIT${/* @__PURE__ */ randomString()}`,",
+      "context": "ActionTypes",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer/resources/todomvc/architecture-examples/react-redux/dist/static/js/main.18b409e1.js",
+    "lines": [
+     {
+      "lno": 1,
+      "bounds": [
+       65642,
+       65646
+      ],
+      "line": "!function(e){function t(r){if(n[r])return n[r].exports;var o=n[r]={i:r,l:!1,exports:{}};return e[r].",
+      "context": "u",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer3/resources/todomvc/architecture-examples/react-redux-complex/dist/app.bundle.js",
+    "lines": [
+     {
+      "lno": 2,
+      "bounds": [
+       138000,
+       138004
+      ],
+      "line": "(()=>{var e={814:(e,t)=>{var n;!function(){\"use strict\";var r={}.hasOwnProperty;function o(){for(var",
+      "context": "i",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer3/resources/todomvc/architecture-examples/react-redux/dist/app.bundle.js",
+    "lines": [
+     {
+      "lno": 2,
+      "bounds": [
+       138000,
+       138004
+      ],
+      "line": "(()=>{var e={814:(e,t)=>{var n;!function(){\"use strict\";var r={}.hasOwnProperty;function o(){for(var",
+      "context": "i",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   }
+  ],
+  "Definitions (Init)": [
+   {
+    "path": "third_party/webkit/PerformanceTests/SunSpider/sunspider-0.9.1/3d-cube.js",
+    "lines": [
+     {
+      "lno": 251,
+      "bounds": [
+       9,
+       13
+      ],
+      "line": "function Init(CubeSize) {",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   }
+  ],
+  "Definitions (aom_codec_iface::init)": [
+   {
+    "path": "third_party/aom/aom/internal/aom_codec_internal.h",
+    "lines": [
+     {
+      "lno": 288,
+      "bounds": [
+       20,
+       24
+      ],
+      "line": "aom_codec_init_fn_t init;           /**< \\copydoc ::aom_codec_init_fn_t */",
+      "context": "aom_codec_iface",
+      "contextsym": "T_aom_codec_iface",
+      "peekRange": "288-288"
+     }
+    ],
+    "path_kind": "third_party"
+   }
+  ],
+  "Definitions (init)": [
+   {
+    "path": "third_party/js/prosemirror/prosemirror-suggestions/src/suggestions.js",
+    "lines": [
+     {
+      "lno": 96,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init() {",
+      "context": "suggestionsPlugin.state",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/js/prosemirror/prosemirror.bundle.mjs",
+    "lines": [
+     {
+      "lno": 1,
+      "bounds": [
+       82366,
+       82370
+      ],
+      "line": "function t(t){this.content=t}function e(t,n,r){for(let i=0;;i++){if(i==t.childCount||i==n.childCount",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/@babel/core/lib/index.js",
+    "lines": [
+     {
+      "lno": 221,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init(opts) {",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/@babel/parser/lib/index.js",
+    "lines": [
+     {
+      "lno": 3833,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init",
+      "context": "flowEnumMemberRaw",
+      "contextsym": ""
+     },
+     {
+      "lno": 5243,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init({",
+      "context": "State",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/@babel/plugin-transform-react-jsx/lib/create-plugin.js",
+    "lines": [
+     {
+      "lno": 198,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: _core.types.stringLiteral(filename)",
+      "context": "createPlugin.visitor.Program.enter",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/@babel/traverse/lib/path/conversion.js",
+    "lines": [
+     {
+      "lno": 140,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: objectExpression([])",
+      "context": "arrowFunctionToExpression",
+      "contextsym": ""
+     },
+     {
+      "lno": 399,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: init(data)",
+      "context": "getBinding",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/@babel/traverse/lib/path/lib/virtual-types-validator.js",
+    "lines": [
+     {
+      "lno": 89,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: node",
+      "context": "isStatement",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/@babel/traverse/lib/scope/index.js",
+    "lines": [
+     {
+      "lno": 658,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init() {",
+      "context": "Scope",
+      "contextsym": ""
+     },
+     {
+      "lno": 929,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: parent",
+      "context": "Scope.hoistVariables",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/@babel/types/lib/builders/generated/lowercase.js",
+    "lines": [
+     {
+      "lno": 469,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init,",
+      "context": "forStatement.node",
+      "contextsym": ""
+     },
+     {
+      "lno": 819,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init",
+      "context": "variableDeclarator.node",
+      "contextsym": ""
+     },
+     {
+      "lno": 1888,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: null",
+      "context": "enumBooleanMember.node",
+      "contextsym": ""
+     },
+     {
+      "lno": 1898,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init",
+      "context": "enumNumberMember.node",
+      "contextsym": ""
+     },
+     {
+      "lno": 1909,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init",
+      "context": "enumStringMember.node",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/@babel/types/lib/definitions/core.js",
+    "lines": [
+     {
+      "lno": 276,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: {",
+      "context": "fields",
+      "contextsym": ""
+     },
+     {
+      "lno": 910,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: {",
+      "context": "fields",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/@babel/types/lib/definitions/flow.js",
+    "lines": [
+     {
+      "lno": 451,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: (0, _utils.validateType)(\"BooleanLiteral\")",
+      "context": "fields",
+      "contextsym": ""
+     },
+     {
+      "lno": 459,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: (0, _utils.validateType)(\"NumericLiteral\")",
+      "context": "fields",
+      "contextsym": ""
+     },
+     {
+      "lno": 467,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: (0, _utils.validateType)(\"StringLiteral\")",
+      "context": "fields",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/@babel/types/lib/retrievers/getFunctionName.js",
+    "lines": [
+     {
+      "lno": 45,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: node",
+      "context": "getFunctionName",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/@webassemblyjs/ast/esm/definitions.js",
+    "lines": [
+     {
+      "lno": 384,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: {",
+      "context": "fields",
+      "contextsym": ""
+     },
+     {
+      "lno": 395,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: {",
+      "context": "fields",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/@webassemblyjs/ast/esm/nodes.js",
+    "lines": [
+     {
+      "lno": 452,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: init",
+      "context": "data.node",
+      "contextsym": ""
+     },
+     {
+      "lno": 464,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: init,",
+      "context": "global.node",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/@webassemblyjs/ast/lib/definitions.js",
+    "lines": [
+     {
+      "lno": 386,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: {",
+      "context": "fields",
+      "contextsym": ""
+     },
+     {
+      "lno": 397,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: {",
+      "context": "fields",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/@webassemblyjs/ast/lib/nodes.js",
+    "lines": [
+     {
+      "lno": 533,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: init",
+      "context": "data.node",
+      "contextsym": ""
+     },
+     {
+      "lno": 546,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: init,",
+      "context": "global.node",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/acorn/dist/acorn.js",
+    "lines": [
+     {
+      "lno": 2699,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: false,",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/acorn/dist/acorn.mjs",
+    "lines": [
+     {
+      "lno": 2693,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: false,",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/colorette/index.js",
+    "lines": [
+     {
+      "lno": 53,
+      "bounds": [
+       6,
+       10
+      ],
+      "line": "const init = (open, close, replace) =>",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/debug/src/node.js",
+    "lines": [
+     {
+      "lno": 231,
+      "bounds": [
+       9,
+       13
+      ],
+      "line": "function init(debug) {",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/es-module-lexer/dist/lexer.js",
+    "lines": [
+     {
+      "lno": 2,
+      "bounds": [
+       17582,
+       17586
+      ],
+      "line": "export var ImportType=function(A){return A[A.Static=1]=\"Static\",A[A.Dynamic=2]=\"Dynamic\",A[A.ImportM",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/es-module-lexer/dist/lexer.minimal.js",
+    "lines": [
+     {
+      "lno": 2,
+      "bounds": [
+       16423,
+       16427
+      ],
+      "line": "export var ImportType=function(A){return A[A.Static=1]=\"Static\",A[A.Dynamic=2]=\"Dynamic\",A[A.ImportM",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/tapable/lib/HookCodeFactory.js",
+    "lines": [
+     {
+      "lno": 92,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init(options) {",
+      "context": "HookCodeFactory",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/terser/dist/bundle.min.js",
+    "lines": [
+     {
+      "lno": 1864,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init      : init,",
+      "context": "parse.regular_for",
+      "contextsym": ""
+     },
+     {
+      "lno": 1877,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init   : init,",
+      "context": "parse.for_of",
+      "contextsym": ""
+     },
+     {
+      "lno": 1888,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init   : init,",
+      "context": "parse.for_in",
+      "contextsym": ""
+     },
+     {
+      "lno": 4923,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: \"[AST_Node?] the `for` initialization code, or null if empty\",",
+      "context": "$propdoc",
+      "contextsym": ""
+     },
+     {
+      "lno": 4957,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: \"[AST_Node] the `for/in` initialization code\",",
+      "context": "$propdoc",
+      "contextsym": ""
+     },
+     {
+      "lno": 8822,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: from_moz(M.init),",
+      "context": "MOZ_TO_ME.ForStatement",
+      "contextsym": ""
+     },
+     {
+      "lno": 8833,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: from_moz(M.left),",
+      "context": "MOZ_TO_ME.ForInStatement",
+      "contextsym": ""
+     },
+     {
+      "lno": 8843,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: from_moz(M.left),",
+      "context": "MOZ_TO_ME.ForOfStatement",
+      "contextsym": ""
+     },
+     {
+      "lno": 9076,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: to_moz(M.init),",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 9121,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: to_moz(M.value)",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/terser/lib/ast.js",
+    "lines": [
+     {
+      "lno": 475,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: \"[AST_Node?] the `for` initialization code, or null if empty\",",
+      "context": "$propdoc",
+      "contextsym": ""
+     },
+     {
+      "lno": 509,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: \"[AST_Node] the `for/in` initialization code\",",
+      "context": "$propdoc",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/terser/lib/mozilla-ast.js",
+    "lines": [
+     {
+      "lno": 870,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: from_moz(M.init),",
+      "context": "MOZ_TO_ME.ForStatement",
+      "contextsym": ""
+     },
+     {
+      "lno": 881,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: from_moz(M.left),",
+      "context": "MOZ_TO_ME.ForInStatement",
+      "contextsym": ""
+     },
+     {
+      "lno": 891,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: from_moz(M.left),",
+      "context": "MOZ_TO_ME.ForOfStatement",
+      "contextsym": ""
+     },
+     {
+      "lno": 1124,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: to_moz(M.init),",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 1169,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: to_moz(M.value)",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/terser/lib/parse.js",
+    "lines": [
+     {
+      "lno": 1598,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init      : init,",
+      "context": "parse.regular_for",
+      "contextsym": ""
+     },
+     {
+      "lno": 1611,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init   : init,",
+      "context": "parse.for_of",
+      "contextsym": ""
+     },
+     {
+      "lno": 1622,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init   : init,",
+      "context": "parse.for_in",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/webpack/lib/ExternalModule.js",
+    "lines": [
+     {
+      "lno": 653,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: moduleRemapping",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 685,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: `${runtimeTemplate.renderConst()} __webpack_error__ = new Error();`,",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 776,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: optional",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 803,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: optional",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/webpack/lib/cli.js",
+    "lines": [
+     {
+      "lno": 917,
+      "bounds": [
+       6,
+       10
+      ],
+      "line": "const init = (open, close, replace) =>",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/webpack/lib/container/RemoteModule.js",
+    "lines": [
+     {
+      "lno": 204,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: id === undefined ? \"\" : `initExternal(${JSON.stringify(id)});`",
+      "context": "RemoteModule.codeGeneration",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/node/node_modules/webpack/lib/sharing/ProvideSharedModule.js",
+    "lines": [
+     {
+      "lno": 174,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: code",
+      "context": "ProvideSharedModule.codeGeneration",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/ARES-6/Babylon/index.js",
+    "lines": [
+     {
+      "lno": 482,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init(options, input) {",
+      "context": "State",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/ARES-6/Babylon/inspector-blob.js",
+    "lines": [
+     {
+      "lno": 705,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: this._createInternalSyntaxTree(node.init),",
+      "context": "_createInternalSyntaxTree",
+      "contextsym": ""
+     },
+     {
+      "lno": 971,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: this._createInternalSyntaxTree(node.init)",
+      "context": "_createInternalSyntaxTree",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/MotionMark/resources/extensions.js",
+    "lines": [
+     {
+      "lno": 507,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function()",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer/resources/flightjs-example-app/components/bootstrap/js/bootstrap.js",
+    "lines": [
+     {
+      "lno": 1054,
+      "bounds": [
+       2,
+       6
+      ],
+      "line": ", init: function (type, element, options) {",
+      "context": "Tooltip",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer/resources/flightjs-example-app/components/bootstrap/js/bootstrap.min.js",
+    "lines": [
+     {
+      "lno": 6,
+      "bounds": [
+       14557,
+       14561
+      ],
+      "line": "!function($){\"use strict\";$(function(){$.support.transition=function(){var transitionEnd=function(){",
+      "context": "Tooltip",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer/resources/flightjs-example-app/components/jquery/jquery.js",
+    "lines": [
+     {
+      "lno": 97,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function( selector, context, rootjQuery ) {",
+      "context": "jQuery",
+      "contextsym": ""
+     },
+     {
+      "lno": 8922,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function( elem, options, prop, end, easing, unit ) {",
+      "context": "Tween",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer/resources/flightjs-example-app/components/jquery/jquery.min.js",
+    "lines": [
+     {
+      "lno": 2,
+      "bounds": [
+       10032,
+       10036
+      ],
+      "line": "(function(e,t){function _(e){var t=M[e]={};return v.each(e.split(y),function(e,n){t[n]=!0}),t}functi",
+      "context": "v",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer/resources/flightjs-example-app/components/requirejs/require.js",
+    "lines": [
+     {
+      "lno": 714,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function (depMaps, factory, errback, options) {",
+      "context": "newContext.Module",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer/resources/todomvc/architecture-examples/backbone/node_modules/jquery/dist/jquery.js",
+    "lines": [
+     {
+      "lno": 6659,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function( elem, options, prop, end, easing, unit ) {",
+      "context": "Tween",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer/resources/todomvc/architecture-examples/backbone/node_modules/jquery/dist/jquery.min.js",
+    "lines": [
+     {
+      "lno": 3,
+      "bounds": [
+       23569,
+       23573
+      ],
+      "line": "a.removeEventListener(\"load\",S),r.ready()}\"complete\"===d.readyState||\"loading\"!==d.readyState&&!d.do",
+      "context": "_a",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer/resources/todomvc/architecture-examples/emberjs-debug/assets/vendor.js",
+    "lines": [
+     {
+      "lno": 6675,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function( elem, options, prop, end, easing, unit ) {",
+      "context": "Tween",
+      "contextsym": ""
+     },
+     {
+      "lno": 13958,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function () {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 14694,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function (options) {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 15497,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function () {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 15580,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function () {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 16039,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function () {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 17113,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function () {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 17639,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function () {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 19626,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function (env, path, params, hash) {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 19993,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function (source, keySource) {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 20335,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function (stream) {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 20439,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function (literal) {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 20981,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function (source) {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 22025,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function (helper, params, hash, templates, env, scope, label) {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 22046,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function (helperFactory, params, hash, label) {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 22078,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function (helper, params, hash, label) {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 31466,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function (source, key) {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 31542,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function (source, label) {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 31891,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function (fn, label) {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 32149,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function (array, separator) {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 34678,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function () {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 35009,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function () {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 35728,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function () {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 35866,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function () {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 36413,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function () {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 38798,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function () {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 44142,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function () {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 46060,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function () {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 46297,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function () {}",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 47130,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function () {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 50890,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function () {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 51399,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function () {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 51772,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function () {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 51995,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function () {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 52803,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function () {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 53277,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function (predicate) {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 53842,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function () {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 54235,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function () {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 55358,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function () {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 65560,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function init() {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 65761,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function init() {",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer/resources/todomvc/architecture-examples/emberjs/dist/assets/vendor-820919567eb7bd4d9fac358a90a5aac4.js",
+    "lines": [
+     {
+      "lno": 351,
+      "bounds": [
+       121,
+       125
+      ],
+      "line": "return o}return void 0!==n?de.style(e,t,n):de.css(e,t)},e,t,arguments.length>1)}}),de.Tween=z,z.prot",
+      "context": "z",
+      "contextsym": ""
+     },
+     {
+      "lno": 1269,
+      "bounds": [
+       85,
+       89
+      ],
+      "line": "var u=void 0,l=a.default.extend({application:null,customEvents:null,rootElement:null,init:function()",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 1284,
+      "bounds": [
+       837,
+       841
+      ],
+      "line": "function h(e){e.register(\"router:main\",u.Router),e.register(\"-view-registry:main\",{create:function()",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 1297,
+      "bounds": [
+       158,
+       162
+      ],
+      "line": "var u=(0,t.taggedTemplateLiteralLoose)([\"-bucket-cache:main\"],[\"-bucket-cache:main\"]),l=r.Object.ext",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 1315,
+      "bounds": [
+       1468,
+       1472
+      ],
+      "line": "void 0!==this.superclass[e]&&this.superclass[e]===this[e]&&(n={},n[e]=Object.create(this[e]),this.re",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 1323,
+      "bounds": [
+       223,
+       227
+      ],
+      "line": "e.Resolver=void 0,e.Resolver=i.Object.extend({namespace:null,normalize:null,resolve:null,parseName:n",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 1374,
+      "bounds": [
+       27,
+       31
+      ],
+      "line": "e.default=r.Object.extend({init:function(){this._super.apply(this,arguments),this.releaseMethods=(0,",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 1394,
+      "bounds": [
+       186,
+       190
+      ],
+      "line": "var d=e.BOUNDS=(0,t.symbol)(\"BOUNDS\"),m=n.CoreView.extend(n.ChildViewsSupport,n.ViewStateSupport,n.C",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 1398,
+      "bounds": [
+       495,
+       499
+      ],
+      "line": "var u=a.default.extend({layout:s.default,tagName:\"a\",currentWhen:(0,i.deprecatingAlias)(\"current-whe",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 1470,
+      "bounds": [
+       100,
+       104
+      ],
+      "line": "var i=e.RECOMPUTE_TAG=(0,t.symbol)(\"RECOMPUTE_TAG\"),o=n.FrameworkObject.extend({isHelperInstance:!0,",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 2181,
+      "bounds": [
+       49,
+       53
+      ],
+      "line": "e.default=n.Object.extend({implementation:\"hash\",init:function(){(0,t.set)(this,\"location\",(0,t.get)",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 2186,
+      "bounds": [
+       52,
+       56
+      ],
+      "line": "e.default=n.Object.extend({implementation:\"history\",init:function(){this._super.apply(this,arguments",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 2215,
+      "bounds": [
+       27,
+       31
+      ],
+      "line": "e.default=t.Object.extend({init:function(){this.cache=Object.create(null)},has:function(e){return!!t",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 2348,
+      "bounds": [
+       185,
+       189
+      ],
+      "line": "return n.resolveRouteMap=function(e){return r.factoryFor(\"route-map:\"+e)},n.addRouteForEngine=functi",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 2529,
+      "bounds": [
+       39,
+       43
+      ],
+      "line": "e.default=r.Mixin.create({content:null,init:function(){this._super.apply(this,arguments)",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 2617,
+      "bounds": [
+       62,
+       66
+      ],
+      "line": "e.FROZEN_ERROR=e.Freezable=void 0,e.Freezable=t.Mixin.create({init:function(){this._super.apply(this",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 2679,
+      "bounds": [
+       203,
+       207
+      ],
+      "line": "return e.slice.apply(e,arguments)},arrangedContentArrayWillChange:function(e,t,n,r){this.arrayConten",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 2689,
+      "bounds": [
+       26,
+       30
+      ],
+      "line": "return p(this,t,!0),this},init:function(){}},u[d]=function(){},u.__defineNonEnumerable=function(e){O",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 2726,
+      "bounds": [
+       44,
+       48
+      ],
+      "line": "var h=!1,d=i.default.extend({isNamespace:!0,init:function(){d.NAMESPACES.push(this),d.PROCESSED=!1},",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 2824,
+      "bounds": [
+       26,
+       30
+      ],
+      "line": "e.default=n.Mixin.create({init:function(){this._super.apply(this,arguments),(0,r.initChildViews)(thi",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 2826,
+      "bounds": [
+       84,
+       88
+      ],
+      "line": "e.default=t.Mixin.create({concatenatedProperties:[\"classNames\",\"classNameBindings\"],init:function(){",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 2828,
+      "bounds": [
+       295,
+       299
+      ],
+      "line": "e.default=t.Mixin.create(n.TargetActionSupport,{value:\"\",attributeBindings:[\"autocapitalize\",\"autoco",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 2842,
+      "bounds": [
+       584,
+       588
+      ],
+      "line": "e.default=i.Object.extend({events:{touchstart:\"touchStart\",touchmove:\"touchMove\",touchend:\"touchEnd\"",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 2873,
+      "bounds": [
+       104,
+       108
+      ],
+      "line": "var i=t.FrameworkObject.extend(t.Evented,t.ActionHandler,{isView:!0,_states:(0,r.cloneStates)(r.stat",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 3323,
+      "bounds": [
+       46,
+       50
+      ],
+      "line": "void 0!==i&&(o=i.extend({_moduleRegistry:null,init:function(){this._super.apply(this,arguments),this",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 3336,
+      "bounds": [
+       414,
+       418
+      ],
+      "line": "return this.shouldWrapInClassFactory(i,e)&&(i=(0,r.default)(i)),i}return this._super(e)}var a=t.defa",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer/resources/todomvc/architecture-examples/jquery/js/app.js",
+    "lines": [
+     {
+      "lno": 37,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function () {",
+      "context": "App",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer/resources/todomvc/architecture-examples/jquery/node_modules/director/dist/director.js",
+    "lines": [
+     {
+      "lno": 48,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function (fn, history) {",
+      "context": "listener",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer/resources/todomvc/architecture-examples/jquery/node_modules/director/dist/director.min.js",
+    "lines": [
+     {
+      "lno": 7,
+      "bounds": [
+       1477,
+       1481
+      ],
+      "line": "(function(a){function k(a,b,c,d){var e=0,f=0,g=0,c=(c||\"(\").toString(),d=(d||\")\").toString(),h;for(h",
+      "context": "d",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer/resources/todomvc/architecture-examples/jquery/node_modules/jquery/dist/jquery.js",
+    "lines": [
+     {
+      "lno": 6635,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function( elem, options, prop, end, easing, unit ) {",
+      "context": "Tween",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer/resources/todomvc/architecture-examples/react/node_modules/director/build/director.min.js",
+    "lines": [
+     {
+      "lno": 7,
+      "bounds": [
+       1477,
+       1481
+      ],
+      "line": "(function(a){function k(a,b,c,d){var e=0,f=0,g=0,c=(c||\"(\").toString(),d=(d||\")\").toString(),h;for(h",
+      "context": "d",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer/resources/todomvc/architecture-examples/vuejs-cli/dist/static/js/vendor.e7008001a8bed009bbf1.js",
+    "lines": [
+     {
+      "lno": 6,
+      "bounds": [
+       58969,
+       58973
+      ],
+      "line": "function n(t){return void 0===t||null===t}function r(t){return void 0!==t&&null!==t}function i(t){re",
+      "context": "7+uW.qo",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer/resources/todomvc/dependency-examples/flight/flight/node_modules/jquery/dist/jquery.js",
+    "lines": [
+     {
+      "lno": 6348,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function( elem, options, prop, end, easing, unit ) {",
+      "context": "Tween",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer/resources/todomvc/dependency-examples/flight/flight/node_modules/jquery/dist/jquery.min.js",
+    "lines": [
+     {
+      "lno": 3,
+      "bounds": [
+       22707,
+       22711
+      ],
+      "line": "}catch(e){}O.set(a,b,c)}else c=void 0;return c}n.extend({hasData:function(a){return O.hasData(a)||N.",
+      "context": "Ra",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer/resources/todomvc/dependency-examples/flight/flight/node_modules/requirejs/require.js",
+    "lines": [
+     {
+      "lno": 746,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function (depMaps, factory, errback, options) {",
+      "context": "newContext.Module",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer/resources/todomvc/functional-prog-examples/elm/dist/elm.js",
+    "lines": [
+     {
+      "lno": 1903,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function() { return noChange; },",
+      "context": "mainToProgram",
+      "contextsym": ""
+     },
+     {
+      "lno": 1916,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: init,",
+      "context": "mainToProgram",
+      "contextsym": ""
+     },
+     {
+      "lno": 5133,
+      "bounds": [
+       79,
+       83
+      ],
+      "line": "_elm_lang$core$Native_Platform.effectManagers['Task'] = {pkg: 'elm-lang/core', init: _elm_lang$core$",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 6243,
+      "bounds": [
+       79,
+       83
+      ],
+      "line": "_elm_lang$core$Native_Platform.effectManagers['Time'] = {pkg: 'elm-lang/core', init: _elm_lang$core$",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 8597,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: details.init,",
+      "context": "programWithFlags",
+      "contextsym": ""
+     },
+     {
+      "lno": 8762,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function (_p0) {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 8771,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function (_p3) {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 9572,
+      "bounds": [
+       1,
+       5
+      ],
+      "line": "{init: init, view: view, update: update, subscriptions: subs});",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 9582,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function (_p17) {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 9596,
+      "bounds": [
+       91,
+       95
+      ],
+      "line": "_elm_lang$core$Native_Platform.effectManagers['Navigation'] = {pkg: 'elm-lang/navigation', init: _el",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 10272,
+      "bounds": [
+       85,
+       89
+      ],
+      "line": "{urlUpdate: _evancz$elm_todomvc$Todo$urlUpdate, view: _evancz$elm_todomvc$Todo$view, init: _evancz$e",
+      "context": "_evancz$elm_todomvc$Todo$main.main",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer/resources/todomvc/labs/architecture-examples/react/bower_components/director/build/director.js",
+    "lines": [
+     {
+      "lno": 67,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function (fn, history) {",
+      "context": "listener",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer/resources/todomvc/labs/architecture-examples/react/bower_components/director/build/director.min.js",
+    "lines": [
+     {
+      "lno": 7,
+      "bounds": [
+       1709,
+       1713
+      ],
+      "line": "(function(a){function k(a,b,c,d){var e=0,f=0,g=0,c=(c||\"(\").toString(),d=(d||\")\").toString(),h;for(h",
+      "context": "d",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer/resources/todomvc/labs/architecture-examples/react/bower_components/react/JSXTransformer.js",
+    "lines": [
+     {
+      "lno": 1922,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: init,",
+      "context": "createForStatement",
+      "contextsym": ""
+     },
+     {
+      "lno": 2195,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: init",
+      "context": "createVariableDeclarator",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer3/resources/charts/dist/assets/chartjs-7fd89fd7.js",
+    "lines": [
+     {
+      "lno": 5444,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init() {",
+      "context": "DateAdapterBase",
+      "contextsym": ""
+     },
+     {
+      "lno": 6621,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init(options) {",
+      "context": "Scale",
+      "contextsym": ""
+     },
+     {
+      "lno": 12638,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init(scaleOptions) {",
+      "context": "CategoryScale",
+      "contextsym": ""
+     },
+     {
+      "lno": 13732,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init(scaleOpts, opts = {}) {",
+      "context": "TimeScale",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer3/resources/charts/dist/assets/plot-562fbdb6.js",
+    "lines": [
+     {
+      "lno": 2576,
+      "bounds": [
+       9,
+       13
+      ],
+      "line": "function init(node, id2) {",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer3/resources/editors/dist/assets/codemirror-521de7ab.js",
+    "lines": [
+     {
+      "lno": 1672,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init(create) {",
+      "context": "StateField",
+      "contextsym": ""
+     },
+     {
+      "lno": 14430,
+      "bounds": [
+       7,
+       11
+      ],
+      "line": "static init(state) {",
+      "context": "LanguageState",
+      "contextsym": ""
+     },
+     {
+      "lno": 19250,
+      "bounds": [
+       7,
+       11
+      ],
+      "line": "static init(diagnostics, panel, state) {",
+      "context": "LintState",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer3/resources/editors/dist/assets/tiptap-95a40ba8.js",
+    "lines": [
+     {
+      "lno": 5569,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init(config) {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 5577,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init(config, instance) {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 5585,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init(config) {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 5593,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init() {",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 11757,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init() {",
+      "context": "inputRulesPlugin.state",
+      "contextsym": ""
+     },
+     {
+      "lno": 15831,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init() {",
+      "context": "history.state",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer3/resources/todomvc/architecture-examples/angular-complex/dist/main.db97198c6e808d8a.js",
+    "lines": [
+     {
+      "lno": 1,
+      "bounds": [
+       222271,
+       222275
+      ],
+      "line": "\"use strict\";(self.webpackChunkangular=self.webpackChunkangular||[]).push([[179],{243:()=>{function ",
+      "context": "e",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer3/resources/todomvc/architecture-examples/angular/dist/main.db97198c6e808d8a.js",
+    "lines": [
+     {
+      "lno": 1,
+      "bounds": [
+       222271,
+       222275
+      ],
+      "line": "\"use strict\";(self.webpackChunkangular=self.webpackChunkangular||[]).push([[179],{243:()=>{function ",
+      "context": "e",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer3/resources/todomvc/architecture-examples/backbone-complex/dist/jquery.min.js",
+    "lines": [
+     {
+      "lno": 2,
+      "bounds": [
+       57755,
+       57759
+      ],
+      "line": "!function(e,t){\"use strict\";\"object\"==typeof module&&\"object\"==typeof module.exports?module.exports=",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer3/resources/todomvc/architecture-examples/backbone/dist/jquery.min.js",
+    "lines": [
+     {
+      "lno": 2,
+      "bounds": [
+       57755,
+       57759
+      ],
+      "line": "!function(e,t){\"use strict\";\"object\"==typeof module&&\"object\"==typeof module.exports?module.exports=",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer3/resources/todomvc/architecture-examples/jquery-complex/dist/app.js",
+    "lines": [
+     {
+      "lno": 40,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function () {",
+      "context": "App",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer3/resources/todomvc/architecture-examples/jquery-complex/dist/director.min.js",
+    "lines": [
+     {
+      "lno": 7,
+      "bounds": [
+       1745,
+       1749
+      ],
+      "line": "(function(a){function k(a,b,c,d){var e=0,f=0,g=0,c=(c||\"(\").toString(),d=(d||\")\").toString(),h;for(h",
+      "context": "d",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer3/resources/todomvc/architecture-examples/jquery-complex/dist/jquery.min.js",
+    "lines": [
+     {
+      "lno": 2,
+      "bounds": [
+       57755,
+       57759
+      ],
+      "line": "!function(e,t){\"use strict\";\"object\"==typeof module&&\"object\"==typeof module.exports?module.exports=",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer3/resources/todomvc/architecture-examples/jquery/dist/app.js",
+    "lines": [
+     {
+      "lno": 40,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function () {",
+      "context": "App",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer3/resources/todomvc/architecture-examples/jquery/dist/director.min.js",
+    "lines": [
+     {
+      "lno": 7,
+      "bounds": [
+       1745,
+       1749
+      ],
+      "line": "(function(a){function k(a,b,c,d){var e=0,f=0,g=0,c=(c||\"(\").toString(),d=(d||\")\").toString(),h;for(h",
+      "context": "d",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer3/resources/todomvc/architecture-examples/jquery/dist/jquery.min.js",
+    "lines": [
+     {
+      "lno": 2,
+      "bounds": [
+       57755,
+       57759
+      ],
+      "line": "!function(e,t){\"use strict\";\"object\"==typeof module&&\"object\"==typeof module.exports?module.exports=",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer3/resources/todomvc/architecture-examples/jquery/src/app.js",
+    "lines": [
+     {
+      "lno": 40,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init: function () {",
+      "context": "App",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer3/resources/todomvc/architecture-examples/svelte-complex/dist/app.js",
+    "lines": [
+     {
+      "lno": 1,
+      "bounds": [
+       11091,
+       11095
+      ],
+      "line": "var app=function(){\"use strict\";function t(){}function e(t){return t()}function n(){return Object.cr",
+      "context": "lt",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer3/resources/todomvc/architecture-examples/svelte/dist/app.js",
+    "lines": [
+     {
+      "lno": 1,
+      "bounds": [
+       11091,
+       11095
+      ],
+      "line": "var app=function(){\"use strict\";function t(){}function e(t){return t()}function n(){return Object.cr",
+      "context": "lt",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/Speedometer3/resources/todomvc/architecture-examples/svelte/src/router.js",
+    "lines": [
+     {
+      "lno": 24,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init,",
+      "context": "router",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   },
+   {
+    "path": "third_party/webkit/PerformanceTests/wasm-godot/godot.js",
+    "lines": [
+     {
+      "lno": 1,
+      "bounds": [
+       45644,
+       45648
+      ],
+      "line": "var Benchmark={};Benchmark[\"script-start\"]=performance.now();var Engine={USING_WASM:true,RuntimeEnvi",
+      "context": "Engine.RuntimeEnvironment.GL",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   }
+  ],
+  "Definitions (spa_handle_factory::init)": [
+   {
+    "path": "third_party/pipewire/spa/support/plugin.h",
+    "lines": [
+     {
+      "lno": 158,
+      "bounds": [
+       6,
+       10
+      ],
+      "line": "int (*init) (const struct spa_handle_factory *factory,",
+      "context": "spa_handle_factory",
+      "contextsym": "T_spa_handle_factory",
+      "peekRange": "142-162"
+     }
+    ],
+    "path_kind": "third_party"
+   }
+  ],
+  "Definitions (sqlite3::init)": [
+   {
+    "path": "third_party/sqlite3/src/sqlite3.c",
+    "lines": [
+     {
+      "lno": 18724,
+      "bounds": [
+       2,
+       6
+      ],
+      "line": "} init;",
+      "context": "sqlite3",
+      "contextsym": "T_sqlite3",
+      "peekRange": "18716-18724"
+     }
+    ],
+    "path_kind": "third_party"
+   }
+  ],
+  "Definitions (srtp_auth_type_t::init)": [
+   {
+    "path": "third_party/libsrtp/src/crypto/include/auth.h",
+    "lines": [
+     {
+      "lno": 127,
+      "bounds": [
+       20,
+       24
+      ],
+      "line": "srtp_auth_init_func init;",
+      "context": "srtp_auth_type_t",
+      "contextsym": "T_srtp_auth_type_t",
+      "peekRange": "127-127"
+     }
+    ],
+    "path_kind": "third_party"
+   }
+  ],
+  "Definitions (srtp_cipher_type_t::init)": [
+   {
+    "path": "third_party/libsrtp/src/crypto/include/cipher.h",
+    "lines": [
+     {
+      "lno": 153,
+      "bounds": [
+       24,
+       28
+      ],
+      "line": "srtp_cipher_init_func_t init;",
+      "context": "srtp_cipher_type_t",
+      "contextsym": "T_srtp_cipher_type_t",
+      "peekRange": "153-153"
+     }
+    ],
+    "path_kind": "third_party"
+   }
+  ],
+  "Uses ((anonymous)::init)": [
+   {
+    "path": "third_party/aom/aom_util/aom_thread.c",
+    "lines": [
+     {
+      "lno": 234,
+      "bounds": [
+       38,
+       42
+      ],
+      "line": "if (winterface == NULL || winterface->init == NULL ||",
+      "context": "aom_set_worker_interface",
+      "contextsym": "aom_set_worker_interface"
+     }
+    ],
+    "path_kind": "third_party"
+   }
+  ],
+  "Uses (INIT)": [
+   {
+    "path": "third_party/node/node_modules/redux/dist/redux.legacy-esm.js",
+    "lines": [
+     {
+      "lno": 212,
+      "bounds": [
+       26,
+       30
+      ],
+      "line": "type: actionTypes_default.INIT",
+      "context": "createStore.type",
+      "contextsym": ""
+     },
+     {
+      "lno": 241,
+      "bounds": [
+       67,
+       71
+      ],
+      "line": "const argumentName = action && action.type === actionTypes_default.INIT ? \"preloadedState argument p",
+      "context": "getUnexpectedStateShapeWarningMessage",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   }
+  ],
+  "Uses (Init)": [
+   {
+    "path": "third_party/webkit/PerformanceTests/SunSpider/sunspider-0.9.1/3d-cube.js",
+    "lines": [
+     {
+      "lno": 327,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "Init(i);",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "third_party"
+   }
+  ]
+ },
+ "test": {
+  "Definitions (AIWindowTestUtils::init)": [
+   {
+    "path": "browser/components/aiwindow/ui/test/AIWindowTestUtils.sys.mjs",
+    "lines": [
+     {
+      "lno": 786,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init(scope, win) {",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "test"
+   }
+  ],
+  "Definitions (AsyncInterface::init)": [
+   {
+    "path": "toolkit/components/uniffi-bindgen-gecko-js/tests/generated/RustUniffiBindingsTests.sys.mjs",
+    "lines": [
+     {
+      "lno": 3651,
+      "bounds": [
+       7,
+       11
+      ],
+      "line": "static init(",
+      "context": "AsyncInterface",
+      "contextsym": "S_js_typescript_toolkit/components/uniffi-bindgen-gecko-js/tests/generated/RustUniffiBindingsTests.sys.mjs/AsyncInterface#"
+     }
+    ],
+    "path_kind": "test"
+   }
+  ],
+  "Definitions (ComplexMethods::init)": [
+   {
+    "path": "toolkit/components/uniffi-bindgen-gecko-js/tests/generated/RustUniffiBindingsTests.sys.mjs",
+    "lines": [
+     {
+      "lno": 4025,
+      "bounds": [
+       7,
+       11
+      ],
+      "line": "static init() {",
+      "context": "ComplexMethods",
+      "contextsym": "S_js_typescript_toolkit/components/uniffi-bindgen-gecko-js/tests/generated/RustUniffiBindingsTests.sys.mjs/ComplexMethods#"
+     }
+    ],
+    "path_kind": "test"
+   }
+  ],
+  "Definitions (DOMFullscreenTestUtils::init)": [
+   {
+    "path": "browser/base/content/test/browser-fullscreen/DOMFullscreenTestUtils.sys.mjs",
+    "lines": [
+     {
+      "lno": 20,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init(scope, win) {",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "test"
+   }
+  ],
+  "Definitions (INIT)": [
+   {
+    "path": "dom/media/mediasource/test/test_MediaSource_hevc_spsless.html",
+    "lines": [
+     {
+      "lno": 39,
+      "bounds": [
+       6,
+       10
+      ],
+      "line": "const INIT = \"bug2039853_hevc_init.mp4\";",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "test"
+   },
+   {
+    "path": "dom/media/test/crashtests/2014870.html",
+    "lines": [
+     {
+      "lno": 7,
+      "bounds": [
+       6,
+       10
+      ],
+      "line": "const INIT = \"AAAAGGZ0eXBpc281AAAAAWRhc2hpc281AAAAOmZyZWVJc29NZWRpYSBGaWxlIFByb2R1Y2VkIHdpdGggR1BBQy",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "test"
+   },
+   {
+    "path": "testing/talos/talos/tests/devtools/addon/content/pages/custom/debugger/app-build/static/js/big-bundle.js",
+    "lines": [
+     {
+      "lno": 1,
+      "bounds": [
+       659562,
+       659566
+      ],
+      "line": "!function(e){function t(r){if(n[r])return n[r].exports;var o=n[r]={i:r,l:!1,exports:{}};return e[r].",
+      "context": "l.v",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "test"
+   },
+   {
+    "path": "testing/talos/talos/tests/devtools/addon/content/pages/custom/debugger/app-build/static/js/minified.js",
+    "lines": [
+     {
+      "lno": 1,
+      "bounds": [
+       646967,
+       646971
+      ],
+      "line": "(()=>{var e,t,n,r,o={82603:(e,t,n)=>{var r={\"./af/amo.js\":[87761,7004],\"./ar/amo.js\":[85723,7496],\".",
+      "context": "o.s",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "test"
+   },
+   {
+    "path": "testing/talos/talos/tests/devtools/addon/content/pages/custom/debugger/app/public/static/js/minified.js",
+    "lines": [
+     {
+      "lno": 1,
+      "bounds": [
+       646967,
+       646971
+      ],
+      "line": "(()=>{var e,t,n,r,o={82603:(e,t,n)=>{var r={\"./af/amo.js\":[87761,7004],\"./ar/amo.js\":[85723,7496],\".",
+      "context": "o.s",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "test"
+   }
+  ],
+  "Definitions (IPPDummyAuthProviderSingleton::init)": [
+   {
+    "path": "toolkit/components/ipprotection/tests/IPPDummyAuthProvider.sys.mjs",
+    "lines": [
+     {
+      "lno": 53,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init() {}",
+      "context": "IPPDummyAuthProviderSingleton",
+      "contextsym": "S_js_typescript_toolkit/components/ipprotection/tests/IPPDummyAuthProvider.sys.mjs/IPPDummyAuthProviderSingleton#"
+     }
+    ],
+    "path_kind": "test"
+   }
+  ],
+  "Definitions (Init)": [
+   {
+    "path": "testing/talos/talos/tests/dromaeo/tests/dromaeo-3d-cube.html",
+    "lines": [
+     {
+      "lno": 255,
+      "bounds": [
+       9,
+       13
+      ],
+      "line": "function Init(CubeSize) {",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "test"
+   }
+  ],
+  "Definitions (MLPerfTestUtils::init)": [
+   {
+    "path": "toolkit/components/ml/tests/MLPerfTestUtils.sys.mjs",
+    "lines": [
+     {
+      "lno": 1147,
+      "bounds": [
+       7,
+       11
+      ],
+      "line": "static init(ctx) {",
+      "context": "MLPerfTestUtils",
+      "contextsym": "S_js_typescript_toolkit/components/ml/tests/MLPerfTestUtils.sys.mjs/MLPerfTestUtils#"
+     }
+    ],
+    "path_kind": "test"
+   }
+  ],
+  "Definitions (NewtabTestUtils::init)": [
+   {
+    "path": "browser/components/urlbar/tests/NewtabSearchbarTestUtils.sys.mjs",
+    "lines": [
+     {
+      "lno": 61,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init(scope, win) {",
+      "context": "NewtabTestUtils",
+      "contextsym": "S_js_typescript_browser/components/urlbar/tests/NewtabSearchbarTestUtils.sys.mjs/NewtabTestUtils#"
+     }
+    ],
+    "path_kind": "test"
+   }
+  ],
+  "Definitions (NimbusTestUtils::init)": [
+   {
+    "path": "toolkit/components/nimbus/test/NimbusTestUtils.sys.mjs",
+    "lines": [
+     {
+      "lno": 158,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init(testCase) {",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "test"
+   }
+  ],
+  "Definitions (PromiseTestUtils::init)": [
+   {
+    "path": "toolkit/modules/tests/modules/PromiseTestUtils.sys.mjs",
+    "lines": [
+     {
+      "lno": 51,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init() {",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "test"
+   }
+  ],
+  "Definitions (SessionStoreTestUtils::init)": [
+   {
+    "path": "browser/components/sessionstore/test/SessionStoreTestUtils.sys.mjs",
+    "lines": [
+     {
+      "lno": 20,
+      "bounds": [
+       0,
+       4
+      ],
+      "line": "init(scope, windowGlobal) {",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "test"
+   }
+  ]
+ },
+ "*title*": "id:Init",
+ "*timedout*": false,
+ "*limits*": [
+  "result count limit"
+ ]
+}
