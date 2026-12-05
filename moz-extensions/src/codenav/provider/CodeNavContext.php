@@ -20,6 +20,10 @@ final class CodeNavContext extends Phobject {
   private $line;
   private $col;
 
+  // Loaded on first use; false means "not loaded yet".
+  private $fileAnalysis = false;
+  private $occurrence = false;
+
   public function setViewer(PhabricatorUser $viewer) {
     $this->viewer = $viewer;
     return $this;
@@ -141,6 +145,60 @@ final class CodeNavContext extends Phobject {
    */
   public function getColumn() {
     return $this->col;
+  }
+
+  /**
+   * Whether diffs of this revision's repository are analyzed, so stack and
+   * file information can exist.
+   */
+  public function isAnalysisEnabled() {
+    return CodeNavAnalyzeDiffWorker::isEnabledForRepository(
+      $this->getRepository());
+  }
+
+  /**
+   * The stored analysis of the side of the changeset the identifier is on.
+   *
+   * @return CodeNavFileAnalysis|null Null if there is none (yet), or the
+   *   position is unknown.
+   */
+  public function getFileAnalysis() {
+    if ($this->fileAnalysis === false) {
+      $this->fileAnalysis = null;
+      if ($this->changeset && $this->side !== null &&
+          $this->isAnalysisEnabled()) {
+        $diff_id = $this->changeset->getDiffID();
+        $this->fileAnalysis = CodeNavAnalysisStorage::loadFileAnalysis(
+          $diff_id,
+          $this->changeset->getID(),
+          $this->side);
+        // E.g. an older diff of the revision whose analysis expired.
+        if (!$this->fileAnalysis) {
+          CodeNavAnalyzeDiffWorker::queueIfMissing($diff_id);
+        }
+      }
+    }
+    return $this->fileAnalysis;
+  }
+
+  /**
+   * What the analyzer found at the clicked position: the occurrence of the
+   * name there, with its role and the symbols it may refer to.
+   *
+   * @return dict|null See @{method:CodeNavFileAnalysis::getOccurrences}.
+   */
+  public function getOccurrence() {
+    if ($this->occurrence === false) {
+      $this->occurrence = null;
+      $analysis = $this->getFileAnalysis();
+      if ($analysis && $this->line !== null && $this->name !== null) {
+        $this->occurrence = $analysis->findOccurrence(
+          $this->line,
+          $this->col,
+          $this->name);
+      }
+    }
+    return $this->occurrence;
   }
 
   /**
