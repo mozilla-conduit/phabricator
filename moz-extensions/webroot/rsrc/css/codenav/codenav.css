@@ -90,3 +90,154 @@
   text-decoration: underline wavy {$red};
   text-underline-offset: 3px;
 }
+
+/* Peek: the code behind a popover item, shown below it. The toggle sits
+   next to the item's link, not inside it, so it never follows the link. */
+.codenav-popover li.codenav-peekable {
+  position: relative;
+}
+
+.codenav-popover li.codenav-peekable > a.phabricator-action-view-item {
+  padding-right: 32px;
+}
+
+/* Core styles every button as a blue button, and makes icons in buttons
+   white; reset that, so the toggle is a plain icon on the white popover. */
+.codenav-popover .codenav-peek-toggle {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  height: auto;
+  padding: 2px 5px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
+  color: {$bluetext};
+  font-weight: normal;
+  cursor: pointer;
+}
+
+.codenav-popover .codenav-peek-toggle .phui-icon-view {
+  color: inherit;
+}
+
+.codenav-popover .codenav-peek-toggle:hover,
+.codenav-popover .codenav-peek-toggle:focus,
+.codenav-popover .codenav-peek-toggle.codenav-peek-open {
+  border: 0;
+  background: {$hovergrey};
+  background-image: none;
+  color: {$darkbluetext};
+}
+
+.codenav-popover .codenav-peek-toggle:focus {
+  box-shadow: none;
+}
+
+.codenav-popover .codenav-peek-toggle:focus-visible {
+  box-shadow: 0 0 0 2px {$lightblueborder};
+}
+
+.codenav-peek {
+  margin: 0 8px 6px 28px;
+  border: 1px solid {$lightgreyborder};
+  border-radius: 3px;
+  background: #fff;
+}
+
+.codenav-peek-header {
+  padding: 3px 6px;
+  border-bottom: 1px solid {$lightgreyborder};
+  background: {$lightgreybackground};
+  color: {$greytext};
+  font-size: {$smallerfontsize};
+}
+
+.codenav-peek-header code {
+  font-family: "Menlo", "Consolas", "Monaco", monospace;
+  font-size: 11px;
+}
+
+.codenav-peek-scroll {
+  max-height: 320px;
+  overflow: auto;
+}
+
+table.codenav-peek-diff {
+  border-collapse: collapse;
+  min-width: 100%;
+  font-family: "Menlo", "Consolas", "Monaco", monospace;
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.codenav-peek-diff td {
+  padding: 0 6px 0 0;
+  white-space: pre;
+  vertical-align: top;
+}
+
+.codenav-peek-diff td.codenav-peek-number {
+  min-width: 2em;
+  padding: 0 4px;
+  text-align: right;
+  color: {$lightgreytext};
+  user-select: none;
+}
+
+.codenav-peek-diff td.codenav-peek-marker {
+  width: 1em;
+  padding: 0 2px;
+  color: {$greytext};
+  user-select: none;
+}
+
+.codenav-peek-diff td.codenav-peek-line {
+  width: 100%;
+}
+
+.codenav-peek-diff tr.codenav-peek-removed td {
+  background: {$old-background};
+}
+
+.codenav-peek-diff tr.codenav-peek-added td {
+  background: {$new-background};
+}
+
+/* The clicked name, highlighted like the clicked identifier in the diff. */
+.codenav-peek-diff span.codenav-peek-match {
+  background-color: rgba(241, 196, 15, 0.5);
+  border-radius: 2px;
+}
+
+/* "Show more" rows, like the ones between hunks in the diff view, but
+   smaller. */
+.codenav-peek-diff tr.codenav-peek-more td {
+  padding: 3px 0;
+  border-top: 1px solid {$thinblueborder};
+  border-bottom: 1px solid {$thinblueborder};
+  background: {$lightbluebackground};
+  color: {$greytext};
+  font: {$basefont};
+  font-size: {$smallestfontsize};
+  text-align: center;
+  white-space: normal;
+}
+
+.codenav-peek-diff tr.codenav-peek-more a.codenav-peek-expand {
+  color: {$bluetext};
+}
+
+.codenav-peek-diff tr.codenav-peek-target td.codenav-peek-number {
+  color: {$darkbluetext};
+  font-weight: bold;
+}
+
+.codenav-peek-note,
+.codenav-peek-message {
+  padding: 4px 6px;
+  color: {$greytext};
+  font-size: {$smallerfontsize};
+}

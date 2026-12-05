@@ -191,6 +191,8 @@ JX.behavior('codenav', function(config, statics) {
   var classOpen = 'codenav-open';
 
   var popoverWidth = 420;
+  // Wide enough for 100 columns of code in a peek, next to the line numbers.
+  var peekWidth = 840;
 
   // A click opens the popover only once it's clear it isn't the start of a
   // double click, which selects the word instead.
@@ -200,7 +202,12 @@ JX.behavior('codenav', function(config, statics) {
   var highlighted = [];
   var menu = null;
   var openToken = null;
+  var openFrame = null;
   var requestToken = 0;
+
+  // Markup of peeks already loaded, by target. Code in a diff never
+  // changes.
+  var peeks = {};
 
   // How long to wait for a popover, in milliseconds. Lookups the server
   // makes, e.g. on Searchfox, time out sooner, so this is only reached if
@@ -347,6 +354,7 @@ JX.behavior('codenav', function(config, statics) {
           JX.DOM.alterClass(openToken, classOpen, false);
           openToken = null;
         }
+        openFrame = null;
         // Ignore the response of a request that is still in flight.
         requestToken++;
       });
@@ -377,12 +385,220 @@ JX.behavior('codenav', function(config, statics) {
   // opened from the keyboard takes the focus, so its links can be reached.
   function setPopoverContent(dropdown, token, content, focus) {
     var frame = JX.$N('div', {className: 'codenav-popover-frame'}, content);
+    openFrame = frame;
     dropdown.setContent(frame);
+    addPeekToggles(frame);
     positionPopover(dropdown, token, frame);
     if (focus) {
       var links = JX.DOM.scry(frame, 'a');
       if (links.length) {
         JX.DOM.focus(links[0]);
+      }
+    }
+  }
+
+  // Place the open popover again, e.g. after a peek changed its size.
+  function repositionPopover() {
+    if (menu && openToken && openFrame && openToken.isConnected) {
+      // Placing the popover lifts the frame's height limit for a moment,
+      // which scrolls it to the top. Keep the item being read in view.
+      var scroll_top = openFrame.scrollTop;
+      positionPopover(menu, openToken, openFrame);
+      openFrame.scrollTop = scroll_top;
+    }
+  }
+
+  // Items pointing to code in a diff get a button that shows the code
+  // inline, below the item. The item itself still links there.
+  function addPeekToggles(frame) {
+    var page_config = getConfig();
+    if (!page_config || !page_config.peekURI) {
+      return;
+    }
+
+    var links = JX.DOM.scry(frame, 'a', 'codenav-item');
+    for (var ii = 0; ii < links.length; ii++) {
+      var target = JX.Stratcom.getData(links[ii]).target;
+      if (!target || target.type !== 'diff') {
+        continue;
+      }
+      addPeekToggle(links[ii], target, page_config);
+    }
+  }
+
+  function addPeekToggle(link, target, page_config) {
+    var item = link.parentNode;
+    var button = JX.$N(
+      'button',
+      {
+        type: 'button',
+        className: 'codenav-peek-toggle',
+        title: page_config.peekText
+      },
+      JX.$N('span', {
+        className: 'phui-icon-view phui-font-fa fa-eye'
+      }));
+    button.setAttribute('aria-label', page_config.peekText);
+    button.setAttribute('aria-expanded', 'false');
+
+    var slot = JX.$N('div', {className: 'codenav-peek-slot'});
+    JX.DOM.alterClass(item, 'codenav-peekable', true);
+    item.appendChild(button);
+    item.appendChild(slot);
+
+    // Handled here rather than through Stratcom, so the click never counts
+    // as a click on the item, which would follow its link and close the
+    // popover.
+    button.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      togglePeek(button, slot, target, page_config);
+    });
+
+    // "Show more" links in the peek grow it, like the links between hunks
+    // in the diff. Phabricator's own links can't be reused: the diff view
+    // handles all of them, as links of the changeset they are in.
+    slot.addEventListener('click', function(e) {
+      var link = e.target.closest ? e.target.closest('a.codenav-peek-expand') :
+        null;
+      if (!link || !slot.contains(link)) {
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      loadPeek(
+        button,
+        slot,
+        target,
+        {
+          above: parseInt(link.getAttribute('data-above'), 10) || 0,
+          below: parseInt(link.getAttribute('data-below'), 10) || 0,
+          direction: link.getAttribute('data-direction')
+        },
+        page_config);
+    });
+  }
+
+  function togglePeek(button, slot, target, page_config) {
+    var is_open = (button.getAttribute('aria-expanded') === 'true');
+    button.setAttribute('aria-expanded', is_open ? 'false' : 'true');
+    JX.DOM.alterClass(button, 'codenav-peek-open', !is_open);
+
+    if (is_open) {
+      JX.DOM.setContent(slot, []);
+      updatePopoverWidth();
+      repositionPopover();
+      return;
+    }
+
+    JX.DOM.setContent(slot, newLoadingMessage(page_config.loadingText));
+    updatePopoverWidth();
+    repositionPopover();
+
+    loadPeek(button, slot, target, {above: 0, below: 0}, page_config);
+  }
+
+  // Load a peek, with "more.above" and "more.below" rows more than it shows
+  // at first, and show it in the slot. When it grows upward, the rows shown
+  // before stay where they were, rather than being pushed down.
+  function loadPeek(button, slot, target, more, page_config) {
+    var name = openToken ? openToken.textContent : null;
+    var key = JSON.stringify(target);
+    var cache_key = key + '/' + more.above + '/' + more.below;
+
+    var show = function(markup) {
+      // The peek may have been closed, or the popover replaced, meanwhile.
+      if (button.getAttribute('aria-expanded') !== 'true' ||
+          !slot.isConnected) {
+        return;
+      }
+
+      var scroll = slot.querySelector('.codenav-peek-scroll');
+      var old_height = scroll ? scroll.scrollHeight : 0;
+      var old_top = scroll ? scroll.scrollTop : 0;
+
+      JX.DOM.setContent(slot, markup);
+      highlightName(slot, name);
+
+      scroll = slot.querySelector('.codenav-peek-scroll');
+      if (scroll && old_height && more.direction === 'above') {
+        scroll.scrollTop = old_top + (scroll.scrollHeight - old_height);
+      } else if (scroll && old_height) {
+        scroll.scrollTop = old_top;
+      }
+      repositionPopover();
+    };
+
+    if (peeks.hasOwnProperty(cache_key)) {
+      show(JX.$H(peeks[cache_key]));
+      return;
+    }
+
+    var request = new JX.Request(page_config.peekURI, function(response) {
+      peeks[cache_key] = response.markup;
+      show(JX.$H(response.markup));
+    });
+    request.listen('error', function() {
+      // A peek that failed to grow stays as it was.
+      if (!more.direction) {
+        show(newMessage(page_config.peekErrorText));
+      }
+    });
+    request.setTimeout(popoverTimeout);
+    request.setData({target: key, above: more.above, below: more.below});
+    request.send();
+  }
+
+  // The popover is widened while a peek is open, so lines of usual length
+  // fit without scrolling, but never beyond the viewport.
+  function updatePopoverWidth() {
+    if (!openFrame) {
+      return;
+    }
+    var node = openFrame.parentNode;
+    while (node && !/\bphuix-dropdown-menu\b/.test(node.className)) {
+      node = node.parentNode;
+    }
+    if (!node) {
+      return;
+    }
+
+    var is_wide = !!openFrame.querySelector('.codenav-peek-open');
+    var width = is_wide ? peekWidth : popoverWidth;
+    var available = (document.documentElement.clientWidth ||
+      JX.Vector.getViewport().x) - 16;
+    node.style.width = Math.max(popoverWidth, Math.min(width, available)) +
+      'px';
+  }
+
+  // Highlight the clicked name in a peek, like the clicked identifier in
+  // the diff, wherever it appears as a whole word.
+  function highlightName(slot, name) {
+    if (!name || !namePattern.test(name)) {
+      return;
+    }
+
+    var word = new RegExp(
+      '(^|[^A-Za-z0-9_$])(' + name.replace(/\$/g, '\\$') + ')' +
+      '(?=[^A-Za-z0-9_$]|$)');
+    var cells = slot.querySelectorAll('td.codenav-peek-line');
+    for (var ii = 0; ii < cells.length; ii++) {
+      var texts = [];
+      var walker = document.createTreeWalker(cells[ii], NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        texts.push(walker.currentNode);
+      }
+      for (var jj = 0; jj < texts.length; jj++) {
+        var text = texts[jj];
+        var match;
+        while ((match = word.exec(text.nodeValue))) {
+          var start = match.index + match[1].length;
+          var hit = text.splitText(start);
+          text = hit.splitText(match[2].length);
+          var mark = JX.$N('span', {className: 'codenav-peek-match'});
+          hit.parentNode.replaceChild(mark, hit);
+          mark.appendChild(hit);
+        }
       }
     }
   }

@@ -7,22 +7,22 @@
  */
 return array(
   'names' => array(
-    'rsrc/css/codenav/codenav.css' => '9b453da6',
+    'rsrc/css/codenav/codenav.css' => 'f6983ac4',
     'rsrc/css/differential/ai-change.css' => '3a3d5b5c',
     'rsrc/css/differential/merge-conflict-status.css' => '8af24bdd',
     'rsrc/css/differential/testing-policy.css' => '04037685',
     'rsrc/css/reviewhelper/reviewhelper-feedback.css' => '19cc0cb5',
     'rsrc/css/reviewhelper/reviewhelper-severity-badge.css' => 'b9571e0a',
     'rsrc/js/codenav/behavior-codenav-reveal.js' => '4cbd56a0',
-    'rsrc/js/codenav/behavior-codenav.js' => '6b0dfc31',
+    'rsrc/js/codenav/behavior-codenav.js' => '043017e4',
     'rsrc/js/differential/behavior-testing-policy.js' => 'fa106c7d',
     'rsrc/js/reviewhelper/behavior-reviewhelper-feedback.js' => '834dc29d',
     'rsrc/js/reviewhelper/behavior-reviewhelper-severity-badge.js' => '02502698',
   ),
   'symbols' => array(
     'ai-change-css' => '3a3d5b5c',
-    'codenav-css' => '9b453da6',
-    'javelin-behavior-codenav' => '6b0dfc31',
+    'codenav-css' => 'f6983ac4',
+    'javelin-behavior-codenav' => '043017e4',
     'javelin-behavior-codenav-reveal' => '4cbd56a0',
     'javelin-behavior-reviewhelper-feedback' => '834dc29d',
     'javelin-behavior-reviewhelper-severity-badge' => '02502698',

@@ -66,6 +66,9 @@ final class CodeNavEventListener extends PhabricatorEventListener {
       'codenav',
       array(
         'popoverURI' => '/codenav/popover/',
+        'peekURI' => '/codenav/peek/',
+        'peekText' => pht('Show the code here'),
+        'peekErrorText' => pht('Could not load the code.'),
         // Marks for identifiers the stack changes, if diffs are analyzed.
         'annotationsURI' => $context->isAnalysisEnabled()
           ? '/codenav/annotations/'
