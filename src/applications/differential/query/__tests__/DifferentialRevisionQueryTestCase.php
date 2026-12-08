@@ -12,8 +12,16 @@ final class DifferentialRevisionQueryTestCase extends PhabricatorTestCase {
     $alice = $this->generateNewTestUser();
     $bob = $this->generateNewTestUser();
 
-    $alice_revision = $this->newRevision($alice, array());
-    $bob_revision = $this->newRevision($bob, array($alice->getPHID()));
+    $alice_revision = $this->generateNewTestRevision($alice);
+    $bob_revision = $this->generateNewTestRevision(
+      $bob,
+      null,
+      array(
+        array(
+          'type' => 'reviewers.add',
+          'value' => array($alice->getPHID()),
+        ),
+      ));
 
     $this->assertEqual(
       array($bob_revision->getPHID()),
@@ -45,61 +53,6 @@ final class DifferentialRevisionQueryTestCase extends PhabricatorTestCase {
     $phids = mpull($revisions, 'getPHID');
     sort($phids);
     return array_values($phids);
-  }
-
-  private function newRevision(PhabricatorUser $author, array $reviewers) {
-    $raw_diff = <<<EODIFF
-diff --git a/fruit b/fruit
-new file mode 100644
-index 0000000..1c0f49d
---- /dev/null
-+++ b/fruit
-@@ -0,0 +1 @@
-+apple
-EODIFF;
-
-    $changes = id(new ArcanistDiffParser())->parseDiff($raw_diff);
-
-    $diff = DifferentialDiff::newFromRawChanges($author, $changes)
-      ->setLintStatus(DifferentialLintStatus::LINT_AUTO_SKIP)
-      ->setUnitStatus(DifferentialUnitStatus::UNIT_AUTO_SKIP)
-      ->attachRevision(null)
-      ->save();
-
-    $transactions = array(
-      array(
-        'type' => 'update',
-        'value' => $diff->getPHID(),
-      ),
-      array(
-        'type' => 'title',
-        'value' => pht('Fruit'),
-      ),
-      array(
-        'type' => 'testPlan',
-        'value' => pht('Ate it.'),
-      ),
-    );
-
-    if ($reviewers) {
-      $transactions[] = array(
-        'type' => 'reviewers.add',
-        'value' => $reviewers,
-      );
-    }
-
-    $result = id(new ConduitCall(
-      'differential.revision.edit',
-      array(
-        'transactions' => $transactions,
-      )))
-      ->setUser($author)
-      ->execute();
-
-    return id(new DifferentialRevisionQuery())
-      ->setViewer($author)
-      ->withPHIDs(array($result['object']['phid']))
-      ->executeOne();
   }
 
 }

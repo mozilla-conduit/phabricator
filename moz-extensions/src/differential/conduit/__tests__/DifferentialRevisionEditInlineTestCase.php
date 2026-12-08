@@ -17,7 +17,7 @@ final class DifferentialRevisionEditInlineTestCase extends PhabricatorTestCase {
     $revision = $this->newRevision($author);
     $diff = $revision->loadActiveDiff();
 
-    $this->editRevision($reviewer, $revision, array(
+    $this->editTestRevision($reviewer, $revision, array(
       array(
         'type' => 'inline',
         'value' => array(
@@ -53,7 +53,7 @@ final class DifferentialRevisionEditInlineTestCase extends PhabricatorTestCase {
     // A reply goes on the same lines as its parent. The author's own inlines
     // start out as "Done".
     $parent_phid = $inline['comments'][0]['phid'];
-    $this->editRevision($author, $revision, array(
+    $this->editTestRevision($author, $revision, array(
       array(
         'type' => 'inline',
         'value' => array(
@@ -79,7 +79,7 @@ final class DifferentialRevisionEditInlineTestCase extends PhabricatorTestCase {
     $this->assertEqual(false, $fields['hasSuggestion']);
 
     // Values from form-encoded calls arrive as strings.
-    $this->editRevision($reviewer, $revision, array(
+    $this->editTestRevision($reviewer, $revision, array(
       array(
         'type' => 'inline',
         'value' => array(
@@ -116,7 +116,7 @@ final class DifferentialRevisionEditInlineTestCase extends PhabricatorTestCase {
     foreach ($cases as $label => $case) {
       list($suggestion_text, $expect) = $case;
 
-      $this->editRevision($reviewer, $revision, array(
+      $this->editTestRevision($reviewer, $revision, array(
         array(
           'type' => 'inline',
           'value' => array(
@@ -209,7 +209,7 @@ final class DifferentialRevisionEditInlineTestCase extends PhabricatorTestCase {
 
       $caught = null;
       try {
-        $this->editRevision($author, $revision, array(
+        $this->editTestRevision($author, $revision, array(
           array(
             'type' => 'inline',
             'value' => $value,
@@ -232,7 +232,7 @@ final class DifferentialRevisionEditInlineTestCase extends PhabricatorTestCase {
     $revision = $this->newRevision($author);
     $old_diff = $revision->loadActiveDiff();
 
-    $new_diff = $this->newDiff($author, <<<EODIFF
+    $new_diff = $this->generateNewTestDiff($author, <<<EODIFF
 diff --git a/fruit b/fruit
 new file mode 100644
 index 0000000..2b36a4f
@@ -247,7 +247,7 @@ EODIFF
 
     // Without a "diff", the inline goes on the diff that was active before
     // the edit, even if the same edit updates the diff.
-    $this->editRevision($author, $revision, array(
+    $this->editTestRevision($author, $revision, array(
       array(
         'type' => 'update',
         'value' => $new_diff->getPHID(),
@@ -275,7 +275,7 @@ EODIFF
     $reviewer = $this->generateNewTestUser();
     $revision = $this->newRevision($author);
 
-    $this->editRevision($reviewer, $revision, array(
+    $this->editTestRevision($reviewer, $revision, array(
       array(
         'type' => 'inline',
         'value' => array(
@@ -301,7 +301,7 @@ EODIFF
     foreach ($cases as $key => $location) {
       $caught = null;
       try {
-        $this->editRevision($author, $revision, array(
+        $this->editTestRevision($author, $revision, array(
           array(
             'type' => 'inline',
             'value' => $location + array(
@@ -330,14 +330,14 @@ EODIFF
 
     $inline_phid = $this->newReviewerInline($reviewer, $revision);
 
-    $this->editRevision($author, $revision, array(
+    $this->editTestRevision($author, $revision, array(
       $this->newInlineDoneTransaction($inline_phid, true),
     ));
     $fields = head($this->loadInlines($author, $revision))['fields'];
     $this->assertEqual(true, $fields['isDone']);
 
     // Form-encoded Conduit calls send booleans as strings.
-    $this->editRevision($author, $revision, array(
+    $this->editTestRevision($author, $revision, array(
       $this->newInlineDoneTransaction($inline_phid, 'false'),
     ));
     $fields = head($this->loadInlines($author, $revision))['fields'];
@@ -346,7 +346,7 @@ EODIFF
     // Unlike the web UI, users other than the revision author, like bots
     // acting on comments, can mark inline comments as done.
     $bot = $this->generateNewTestUser();
-    $this->editRevision($bot, $revision, array(
+    $this->editTestRevision($bot, $revision, array(
       $this->newInlineDoneTransaction($inline_phid, true),
     ));
     $fields = head($this->loadInlines($author, $revision))['fields'];
@@ -373,7 +373,7 @@ EODIFF
     }
 
     // The explicit state wins over the pending one.
-    $this->editRevision($author, $revision, array(
+    $this->editTestRevision($author, $revision, array(
       $this->newInlineDoneTransaction($second_phid, true),
       $this->newInlineDoneTransaction($third_phid, true),
       $this->newInlineDoneTransaction($fourth_phid, false),
@@ -437,7 +437,7 @@ EODIFF
       ->save();
 
     // Without a comment, the pending state is still published.
-    $this->editRevision($author, $revision, array(
+    $this->editTestRevision($author, $revision, array(
       $this->newInlineDoneTransaction($explicit_phid, true),
     ));
 
@@ -467,26 +467,26 @@ EODIFF
     $third_phid = $this->newReviewerInline($reviewer, $revision);
 
     // An inline which has never been marked is already "Not Done".
-    $this->editRevision($author, $revision, array(
+    $this->editTestRevision($author, $revision, array(
       $this->newInlineDoneTransaction($first_phid, false),
     ));
     $this->assertEqual(array(), $this->loadInlineStateTransactions($revision));
 
-    $this->editRevision($author, $revision, array(
+    $this->editTestRevision($author, $revision, array(
       $this->newInlineDoneTransaction($first_phid, true),
       $this->newInlineDoneTransaction($second_phid, true),
     ));
     $this->assertEqual(1, count($this->loadInlineStateTransactions($revision)));
 
     // Merged in either order, inlines which are already "Done" are no change.
-    $this->editRevision($author, $revision, array(
+    $this->editTestRevision($author, $revision, array(
       $this->newInlineDoneTransaction($second_phid, true),
       $this->newInlineDoneTransaction($first_phid, true),
     ));
     $this->assertEqual(1, count($this->loadInlineStateTransactions($revision)));
 
     // Only the inlines which change are recorded, and rendered.
-    $this->editRevision($author, $revision, array(
+    $this->editTestRevision($author, $revision, array(
       $this->newInlineDoneTransaction($first_phid, true),
       $this->newInlineDoneTransaction($third_phid, true),
     ));
@@ -578,7 +578,7 @@ EODIFF
 
       $caught = null;
       try {
-        $this->editRevision($actor, $revision, array(
+        $this->editTestRevision($actor, $revision, array(
           array(
             'type' => 'inline.done',
             'value' => $value,
@@ -604,7 +604,7 @@ EODIFF
     PhabricatorUser $reviewer,
     DifferentialRevision $revision) {
 
-    $this->editRevision($reviewer, $revision, array(
+    $this->editTestRevision($reviewer, $revision, array(
       array(
         'type' => 'inline',
         'value' => array(
@@ -667,59 +667,9 @@ index 1111111..2222222 100644
  fig
 EODIFF;
 
-    $diff = $this->newDiff($author, $raw_diff);
-
-    $result = id(new ConduitCall(
-      'differential.revision.edit',
-      array(
-        'transactions' => array(
-          array(
-            'type' => 'update',
-            'value' => $diff->getPHID(),
-          ),
-          array(
-            'type' => 'title',
-            'value' => pht('Fruit'),
-          ),
-          array(
-            'type' => 'testPlan',
-            'value' => pht('Ate it.'),
-          ),
-        ),
-      )))
-      ->setUser($author)
-      ->execute();
-
-    return id(new DifferentialRevisionQuery())
-      ->setViewer($author)
-      ->withPHIDs(array($result['object']['phid']))
-      ->executeOne();
-  }
-
-  private function newDiff(PhabricatorUser $author, $raw_diff) {
-    $parser = new ArcanistDiffParser();
-    $changes = $parser->parseDiff($raw_diff);
-
-    return DifferentialDiff::newFromRawChanges($author, $changes)
-      ->setLintStatus(DifferentialLintStatus::LINT_AUTO_SKIP)
-      ->setUnitStatus(DifferentialUnitStatus::UNIT_AUTO_SKIP)
-      ->attachRevision(null)
-      ->save();
-  }
-
-  private function editRevision(
-    PhabricatorUser $actor,
-    DifferentialRevision $revision,
-    array $xactions) {
-
-    return id(new ConduitCall(
-      'differential.revision.edit',
-      array(
-        'objectIdentifier' => $revision->getPHID(),
-        'transactions' => $xactions,
-      )))
-      ->setUser($actor)
-      ->execute();
+    return $this->generateNewTestRevision(
+      $author,
+      $this->generateNewTestDiff($author, $raw_diff));
   }
 
   private function loadInlines(

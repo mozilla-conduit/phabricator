@@ -203,7 +203,7 @@ final class DifferentialAIChangeTestCase extends PhabricatorTestCase {
 
       $this->assertTrue(
         id(new DifferentialRevisionAIChangeApproveTransaction())
-          ->isActionAvailable($this->reloadRevision(
+          ->isActionAvailable($this->loadTestRevision(
             $approver,
             $revision->getPHID()), $approver),
         pht('"Approve AI Change" should be offered to any user.'));
@@ -253,7 +253,7 @@ final class DifferentialAIChangeTestCase extends PhabricatorTestCase {
     $reviewer = $this->generateNewTestUser();
     list($revision, $conflict_diff, $change_diff) =
       $this->newResolvedRevision($author);
-    $this->editRevision($author, $revision, array(
+    $this->editTestRevision($author, $revision, array(
       array(
         'type' => 'reviewers.add',
         'value' => array($reviewer->getPHID()),
@@ -264,7 +264,7 @@ final class DifferentialAIChangeTestCase extends PhabricatorTestCase {
       'changeDiffID' => (int)$change_diff->getID(),
     ));
 
-    $this->editRevision($reviewer, $revision, array(
+    $this->editTestRevision($reviewer, $revision, array(
       array(
         'type' => 'ai-change.approve',
         'value' => (int)$change_diff->getID(),
@@ -277,7 +277,7 @@ final class DifferentialAIChangeTestCase extends PhabricatorTestCase {
       $this->loadAIChange($revision)->getStatus(),
       pht('Approving alongside an accept should record the approval.'));
     $this->assertTrue(
-      $this->reloadRevision($reviewer, $revision->getPHID())->isAccepted(),
+      $this->loadTestRevision($reviewer, $revision->getPHID())->isAccepted(),
       pht('Approving alongside an accept should also accept the revision.'));
   }
 
@@ -317,14 +317,14 @@ final class DifferentialAIChangeTestCase extends PhabricatorTestCase {
     $this->requestApproval($author, $revision, array(
       'changeDiffID' => (int)$change_diff->getID(),
     ));
-    $this->editRevision($author, $revision, array(
+    $this->editTestRevision($author, $revision, array(
       array('type' => 'abandon', 'value' => true),
     ));
 
     $this->assertFalse(
       id(new DifferentialRevisionAIChangeApproveTransaction())
         ->isActionAvailable(
-          $this->reloadRevision($approver, $revision->getPHID()),
+          $this->loadTestRevision($approver, $revision->getPHID()),
           $approver),
       pht('"Approve AI Change" should not be offered on a closed revision.'));
     $this->assertApproveFails(
@@ -399,7 +399,7 @@ final class DifferentialAIChangeTestCase extends PhabricatorTestCase {
     $this->assertFalse(
       id(new DifferentialRevisionAIChangeApproveTransaction())
         ->isActionAvailable(
-          $this->reloadRevision($bot, $revision->getPHID()),
+          $this->loadTestRevision($bot, $revision->getPHID()),
           $bot),
       pht('"Approve AI Change" should not be offered to bots.'));
     $this->assertApproveFails(
@@ -418,7 +418,7 @@ final class DifferentialAIChangeTestCase extends PhabricatorTestCase {
 
     $field = id(new DifferentialRevisionAIChangeApproveTransaction())
       ->newEditField(
-        $this->reloadRevision($author, $revision->getPHID()),
+        $this->loadTestRevision($author, $revision->getPHID()),
         $author);
 
     $action = $field->getCommentAction();
@@ -613,7 +613,7 @@ final class DifferentialAIChangeTestCase extends PhabricatorTestCase {
 
     // A logged-out viewer can't load the revision in tests, so render the
     // author's copy for each viewer.
-    $loaded = $this->reloadRevision($author, $revision->getPHID());
+    $loaded = $this->loadTestRevision($author, $revision->getPHID());
     foreach (array($bot, new PhabricatorUser()) as $viewer) {
       $box = phutil_string_cast(hsprintf(
         '%s',
@@ -641,7 +641,7 @@ final class DifferentialAIChangeTestCase extends PhabricatorTestCase {
 
     // Landing attaches the commit's diff and publishes the revision.
     $this->updateRevision($author, $revision);
-    $this->reloadRevision($author, $revision->getPHID())
+    $this->loadTestRevision($author, $revision->getPHID())
       ->setModernRevisionStatus(DifferentialRevisionStatus::PUBLISHED)
       ->save();
 
@@ -662,7 +662,7 @@ final class DifferentialAIChangeTestCase extends PhabricatorTestCase {
       'changeDiffID' => (int)$change_diff->getID(),
     ));
 
-    $this->editRevision($author, $revision, array(
+    $this->editTestRevision($author, $revision, array(
       array('type' => 'abandon', 'value' => true),
     ));
 
@@ -698,7 +698,7 @@ final class DifferentialAIChangeTestCase extends PhabricatorTestCase {
 
     $view = id(new DifferentialAIChangeView())
       ->setViewer($viewer)
-      ->setRevision($this->reloadRevision($viewer, $revision->getPHID()));
+      ->setRevision($this->loadTestRevision($viewer, $revision->getPHID()));
 
     return phutil_string_cast(hsprintf('%s', $view));
   }
@@ -729,12 +729,12 @@ final class DifferentialAIChangeTestCase extends PhabricatorTestCase {
     $diff_id = null) {
 
     if ($diff_id === null) {
-      $diff_id = (int)$this->reloadRevision($actor, $revision->getPHID())
+      $diff_id = (int)$this->loadTestRevision($actor, $revision->getPHID())
         ->loadActiveDiff()
         ->getID();
     }
 
-    return $this->editRevision($actor, $revision, array(
+    return $this->editTestRevision($actor, $revision, array(
       array('type' => 'ai-change.approve', 'value' => $diff_id),
     ));
   }
@@ -788,7 +788,7 @@ final class DifferentialAIChangeTestCase extends PhabricatorTestCase {
 
     $caught = null;
     try {
-      $this->editRevision($author, $revision, array(
+      $this->editTestRevision($author, $revision, array(
         array(
           'type' => 'update',
           'value' => $new_diff->getPHID(),
@@ -830,32 +830,11 @@ final class DifferentialAIChangeTestCase extends PhabricatorTestCase {
   private function newResolvedRevision(PhabricatorUser $author) {
     $conflict_diff = $this->newDiff($author, "<<<<<<< HEAD\nbeta\n");
 
-    $result = id(new ConduitCall(
-      'differential.revision.edit',
-      array(
-        'transactions' => array(
-          array(
-            'type' => 'update',
-            'value' => $conflict_diff->getPHID(),
-          ),
-          array(
-            'type' => 'title',
-            'value' => pht('Uplift'),
-          ),
-          array(
-            'type' => 'testPlan',
-            'value' => pht('Ran it.'),
-          ),
-        ),
-      )))
-      ->setUser($author)
-      ->execute();
-
-    $revision = $this->reloadRevision($author, $result['object']['phid']);
+    $revision = $this->generateNewTestRevision($author, $conflict_diff);
     $change_diff = $this->updateRevision($author, $revision);
 
     return array(
-      $this->reloadRevision($author, $revision->getPHID()),
+      $this->loadTestRevision($author, $revision->getPHID()),
       $conflict_diff,
       $change_diff,
     );
@@ -866,7 +845,7 @@ final class DifferentialAIChangeTestCase extends PhabricatorTestCase {
     DifferentialRevision $revision) {
 
     $diff = $this->newDiff($author, "resolved\n");
-    $this->editRevision($author, $revision, array(
+    $this->editTestRevision($author, $revision, array(
       array(
         'type' => 'update',
         'value' => $diff->getPHID(),
@@ -893,14 +872,7 @@ final class DifferentialAIChangeTestCase extends PhabricatorTestCase {
       '@@ -0,0 +1,'.count($lines)." @@\n".
       $hunk;
 
-    $parser = new ArcanistDiffParser();
-    $changes = $parser->parseDiff($raw_diff);
-
-    return DifferentialDiff::newFromRawChanges($author, $changes)
-      ->setLintStatus(DifferentialLintStatus::LINT_AUTO_SKIP)
-      ->setUnitStatus(DifferentialUnitStatus::UNIT_AUTO_SKIP)
-      ->attachRevision(null)
-      ->save();
+    return $this->generateNewTestDiff($author, $raw_diff);
   }
 
   private function requestApproval(
@@ -913,7 +885,7 @@ final class DifferentialAIChangeTestCase extends PhabricatorTestCase {
       $request['kind'] = DifferentialAIChange::KIND_MERGE_CONFLICT;
     }
 
-    return $this->editRevision($actor, $revision, array(
+    return $this->editTestRevision($actor, $revision, array(
       array(
         'type' => 'ai-change.request',
         'value' => $request,
@@ -921,30 +893,8 @@ final class DifferentialAIChangeTestCase extends PhabricatorTestCase {
     ));
   }
 
-  private function editRevision(
-    PhabricatorUser $actor,
-    DifferentialRevision $revision,
-    array $xactions) {
-
-    return id(new ConduitCall(
-      'differential.revision.edit',
-      array(
-        'objectIdentifier' => $revision->getPHID(),
-        'transactions' => $xactions,
-      )))
-      ->setUser($actor)
-      ->execute();
-  }
-
-  private function reloadRevision(PhabricatorUser $viewer, $phid) {
-    return id(new DifferentialRevisionQuery())
-      ->setViewer($viewer)
-      ->withPHIDs(array($phid))
-      ->executeOne();
-  }
-
   private function loadAIChange(DifferentialRevision $revision) {
-    $revision = $this->reloadRevision(
+    $revision = $this->loadTestRevision(
       PhabricatorUser::getOmnipotentUser(),
       $revision->getPHID());
 
