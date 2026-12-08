@@ -12,7 +12,9 @@ final class DifferentialBuildableEngineTestCase extends PhabricatorTestCase {
     $author = $this->generateNewTestUser();
     $plan = $this->newBuildPlan($author);
 
-    $revision = $this->newRevision($author, 'apple');
+    $revision = $this->generateNewTestRevision(
+      $author,
+      $this->newDiff($author, 'apple'));
     $old_diff = $revision->loadActiveDiff();
     $old_buildable = $this->newBuildable($author, $plan, $revision, $old_diff);
 
@@ -42,7 +44,9 @@ final class DifferentialBuildableEngineTestCase extends PhabricatorTestCase {
     $author = $this->generateNewTestUser();
     $plan = $this->newBuildPlan($author);
 
-    $revision = $this->newRevision($author, 'apple');
+    $revision = $this->generateNewTestRevision(
+      $author,
+      $this->newDiff($author, 'apple'));
     $old_diff = $revision->loadActiveDiff();
     $old_buildable = $this->newBuildable($author, $plan, $revision, $old_diff);
 
@@ -74,36 +78,6 @@ final class DifferentialBuildableEngineTestCase extends PhabricatorTestCase {
       ->save();
   }
 
-  private function newRevision(PhabricatorUser $author, $content) {
-    $diff = $this->newDiff($author, $content);
-
-    $result = id(new ConduitCall(
-      'differential.revision.edit',
-      array(
-        'transactions' => array(
-          array(
-            'type' => 'update',
-            'value' => $diff->getPHID(),
-          ),
-          array(
-            'type' => 'title',
-            'value' => pht('Fruit'),
-          ),
-          array(
-            'type' => 'testPlan',
-            'value' => pht('Ate it.'),
-          ),
-        ),
-      )))
-      ->setUser($author)
-      ->execute();
-
-    return id(new DifferentialRevisionQuery())
-      ->setViewer($author)
-      ->withPHIDs(array($result['object']['phid']))
-      ->executeOne();
-  }
-
   private function updateRevision(
     PhabricatorUser $author,
     DifferentialRevision $revision,
@@ -111,19 +85,12 @@ final class DifferentialBuildableEngineTestCase extends PhabricatorTestCase {
 
     $diff = $this->newDiff($author, $content);
 
-    id(new ConduitCall(
-      'differential.revision.edit',
+    $this->editTestRevision($author, $revision, array(
       array(
-        'objectIdentifier' => $revision->getPHID(),
-        'transactions' => array(
-          array(
-            'type' => 'update',
-            'value' => $diff->getPHID(),
-          ),
-        ),
-      )))
-      ->setUser($author)
-      ->execute();
+        'type' => 'update',
+        'value' => $diff->getPHID(),
+      ),
+    ));
   }
 
   private function newDiff(PhabricatorUser $author, $content) {
@@ -137,14 +104,7 @@ index 0000000..1c0f49d
 +{$content}
 EODIFF;
 
-    $parser = new ArcanistDiffParser();
-    $changes = $parser->parseDiff($raw_diff);
-
-    return DifferentialDiff::newFromRawChanges($author, $changes)
-      ->setLintStatus(DifferentialLintStatus::LINT_AUTO_SKIP)
-      ->setUnitStatus(DifferentialUnitStatus::UNIT_AUTO_SKIP)
-      ->attachRevision(null)
-      ->save();
+    return $this->generateNewTestDiff($author, $raw_diff);
   }
 
   private function newBuildable(
