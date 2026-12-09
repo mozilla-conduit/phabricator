@@ -291,18 +291,4 @@ final class DifferentialSubmitDraftTransactionTestCase
       ->executeOne();
   }
 
-  private function loadQueuedTaskClasses(
-    DifferentialRevision $revision): array {
-
-    $tasks = id(new PhabricatorWorkerActiveTask())->loadAllWhere(
-      'objectPHID = %s AND taskClass LIKE %>',
-      $revision->getPHID(),
-      'ReviewHelper');
-
-    $classes = mpull($tasks, 'getTaskClass');
-    sort($classes);
-
-    return array_values($classes);
-  }
-
 }
