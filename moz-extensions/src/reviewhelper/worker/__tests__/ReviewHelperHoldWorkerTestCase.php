@@ -196,6 +196,118 @@ final class ReviewHelperHoldWorkerTestCase
         'one every minute.'));
   }
 
+  public function testFailedRequestPublishesRevision() {
+    $env = $this->configureHold();
+    $revision = $this->holdRevision(
+      $this->newDraftRevision($this->generateNewTestUser()));
+
+    id(new ReviewHelperHoldRequestWorker(
+      array('revisionPHID' => $revision->getPHID())))
+      ->executeTask();
+    $revision = $this->reloadRevision($revision);
+
+    $this->assertPublished(
+      $revision,
+      pht(
+        'A revision should publish right away when Review Helper cannot be '.
+        'reached, rather than waiting for the timeout.'));
+    $this->assertEqual(
+      ReviewHelperReleaseHoldTransaction::REASON_SERVICE_ERROR,
+      $this->loadReleaseReason($revision),
+      pht('The hold should record that Review Helper failed.'));
+  }
+
+  public function testRevisionMadePrivateAfterTheHoldIsNotSent() {
+    $env = $this->configureHold();
+    $revision = $this->holdRevision(
+      $this->newDraftRevision($this->generateNewTestUser()));
+    $revision->setViewPolicy(PhabricatorPolicies::POLICY_NOONE)->save();
+
+    id(new ReviewHelperHoldRequestWorker(
+      array('revisionPHID' => $revision->getPHID())))
+      ->executeTask();
+    $revision = $this->reloadRevision($revision);
+
+    $this->assertPublished(
+      $revision,
+      pht(
+        'A held revision made private should be published rather than sent '.
+        'to Review Helper.'));
+
+    $release = id(new DifferentialTransactionQuery())
+      ->setViewer(PhabricatorUser::getOmnipotentUser())
+      ->withObjectPHIDs(array($revision->getPHID()))
+      ->withTransactionTypes(
+        array(ReviewHelperReleaseHoldTransaction::TRANSACTIONTYPE))
+      ->executeOne();
+    $this->assertEqual(
+      pht('The revision is no longer eligible for AI review.'),
+      $release->getMetadataValue(
+        ReviewHelperReleaseHoldTransaction::METADATA_ERROR),
+      pht(
+        'The release should say the revision is no longer eligible, not that '.
+        'the request failed.'));
+  }
+
+  public function testFailedReviewPublishesRevision() {
+    $env = $this->configureHold();
+    $revision = $this->holdRevision(
+      $this->newDraftRevision($this->generateNewTestUser()));
+
+    ReviewHelperHoldRequestWorker::handleResponse(
+      $revision,
+      array('status' => 'failed', 'message' => pht('The review failed.')));
+    $revision = $this->reloadRevision($revision);
+
+    $this->assertPublished(
+      $revision,
+      pht(
+        'A revision should publish right away when Review Helper says its '.
+        'review failed, since it will never post.'));
+    $this->assertEqual(
+      ReviewHelperReleaseHoldTransaction::REASON_SERVICE_ERROR,
+      $this->loadReleaseReason($revision),
+      pht('The hold should record that Review Helper failed.'));
+  }
+
+  public function testAlreadyPostedReviewPublishesRevision() {
+    $env = $this->configureHold();
+    $revision = $this->holdRevision(
+      $this->newDraftRevision($this->generateNewTestUser()));
+
+    ReviewHelperHoldRequestWorker::handleResponse(
+      $revision,
+      array('status' => 'published', 'message' => pht('Already reviewed.')));
+    $revision = $this->reloadRevision($revision);
+
+    $this->assertPublished(
+      $revision,
+      pht(
+        'A revision should publish right away when Review Helper already '.
+        'posted its review, since it won\'t post again.'));
+    $this->assertEqual(
+      ReviewHelperReleaseHoldTransaction::REASON_ALREADY_REVIEWED,
+      $this->loadReleaseReason($revision),
+      pht('The hold should record that Review Helper already reviewed it.'));
+  }
+
+  public function testReviewUnderWayKeepsTheHold() {
+    $env = $this->configureHold();
+    $revision = $this->holdRevision(
+      $this->newDraftRevision($this->generateNewTestUser()));
+
+    ReviewHelperHoldRequestWorker::handleResponse(
+      $revision,
+      array('status' => 'queued', 'message' => pht('Queued.')));
+
+    $this->assertTrue(
+      ReviewHelperDraftHold::isWaitingForReview(
+        $this->reloadRevision($revision)),
+      pht(
+        'A revision should stay held while Review Helper\'s review is under '.
+        'way.'));
+  }
+
   private function runSweep(): void {
     id(new ReviewHelperHoldSweepWorker(array()))->executeTask();
   }
