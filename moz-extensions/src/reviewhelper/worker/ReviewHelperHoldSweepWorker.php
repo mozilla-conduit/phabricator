@@ -30,15 +30,15 @@ final class ReviewHelperHoldSweepWorker extends PhabricatorWorker {
   // to catch up if the daemons stop.
   const LOOKBACK = 604800; // 7 days
 
-  /**
-   * Creates the trigger that queues this sweep, if it doesn't exist yet.
-   */
   public function getMaximumRetryCount() {
     // The trigger queues a fresh sweep every minute, so retrying a failed one
     // would only pile up tasks.
     return 0;
   }
 
+  /**
+   * Creates the trigger that queues this sweep, if it doesn't exist yet.
+   */
   public static function ensureTrigger(): void {
     $trigger = id(new PhabricatorWorkerTriggerQuery())
       ->setViewer(PhabricatorUser::getOmnipotentUser())
