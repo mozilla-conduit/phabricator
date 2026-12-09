@@ -276,7 +276,7 @@ phutil_register_library_map(array(
     'ReviewHelperAutoRequestWorker' => 'PhabricatorWorker',
     'ReviewHelperAutoRequestWorkerTestCase' => 'ReviewHelperAutoRequestFixtureTestCase',
     'ReviewHelperDraftHold' => 'Phobject',
-    'ReviewHelperDraftHoldFixtureTestCase' => 'PhabricatorTestCase',
+    'ReviewHelperDraftHoldFixtureTestCase' => 'ReviewHelperAutoRequestFixtureTestCase',
     'ReviewHelperDraftHoldPilotTestCase' => 'ReviewHelperDraftHoldFixtureTestCase',
     'ReviewHelperDraftHoldTestCase' => 'PhabricatorTestCase',
     'ReviewHelperEventListener' => 'PhabricatorEventListener',

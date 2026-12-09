@@ -4,42 +4,13 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 /**
- * Builds real revisions in storage for testing the AI review draft hold.
+ * Builds real revisions in storage for testing the AI review draft hold, on
+ * top of the automatic request fixture's revisions and repository.
  */
 abstract class ReviewHelperDraftHoldFixtureTestCase
-  extends PhabricatorTestCase {
+  extends ReviewHelperAutoRequestFixtureTestCase {
 
   const BOT_USERNAME = 'reviewhelperbot';
-
-  private $repository;
-
-  protected function getPhabricatorTestCaseConfiguration() {
-    return array(
-      self::PHABRICATOR_TESTCONFIG_BUILD_STORAGE_FIXTURES => true,
-    );
-  }
-
-  protected function willRunOneTest($test_method_name) {
-    parent::willRunOneTest($test_method_name);
-    $this->repository = null;
-  }
-
-  /**
-   * The repository every revision in a test is created in.
-   */
-  protected function getRepository(): PhabricatorRepository {
-    if (!$this->repository) {
-      $seed = $this->getNextObjectSeed();
-      $this->repository = PhabricatorRepository::initializeNewRepository(
-        PhabricatorUser::getOmnipotentUser())
-        ->setName(pht('Test Repository %s', $seed))
-        ->setVersionControlSystem(
-          PhabricatorRepositoryType::REPOSITORY_TYPE_GIT)
-        ->save();
-    }
-
-    return $this->repository;
-  }
 
   /**
    * Configures a working hold for `getRepository`, with `$overrides` applied
@@ -115,82 +86,6 @@ abstract class ReviewHelperDraftHoldFixtureTestCase
       ->applyTransactions($project, $xactions);
 
     return $project;
-  }
-
-  /**
-   * Creates a draft revision as `moz-phab submit` would, before phab-bot has
-   * seen it.
-   */
-  protected function newDraftRevision(
-    PhabricatorUser $author): DifferentialRevision {
-
-    $revision = DifferentialRevision::initializeNewRevision($author);
-
-    $this->applyRevisionTransactions(
-      $author,
-      $revision,
-      array(
-        id(new DifferentialTransaction())
-          ->setTransactionType(
-            DifferentialRevisionTitleTransaction::TRANSACTIONTYPE)
-          ->setNewValue(pht('Bug 1 - Test revision')),
-        $this->newUpdateTransaction($author),
-      ));
-
-    return $this->reloadRevision($revision);
-  }
-
-  protected function newUpdateTransaction(
-    PhabricatorUser $author): DifferentialTransaction {
-
-    $raw_diff = <<<EODIFF
-diff --git a/fruit b/fruit
-new file mode 100644
-index 0000000..1c0f49d
---- /dev/null
-+++ b/fruit
-@@ -0,0 +1,2 @@
-+apple
-+banana
-EODIFF;
-
-    $changes = id(new ArcanistDiffParser())->parseDiff($raw_diff);
-
-    $diff = DifferentialDiff::newFromRawChanges($author, $changes)
-      ->setRepositoryPHID($this->getRepository()->getPHID())
-      ->setLintStatus(DifferentialLintStatus::LINT_AUTO_SKIP)
-      ->setUnitStatus(DifferentialUnitStatus::UNIT_AUTO_SKIP)
-      ->attachRevision(null)
-      ->save();
-
-    return id(new DifferentialTransaction())
-      ->setTransactionType(
-        DifferentialRevisionUpdateTransaction::TRANSACTIONTYPE)
-      ->setNewValue($diff->getPHID());
-  }
-
-  protected function applyRevisionTransactions(
-    PhabricatorUser $actor,
-    DifferentialRevision $revision,
-    array $xactions): void {
-
-    id(new DifferentialTransactionEditor())
-      ->setActor($actor)
-      ->setContentSource($this->newContentSource())
-      ->setContinueOnNoEffect(true)
-      ->setContinueOnMissingFields(true)
-      ->applyTransactions($revision, $xactions);
-  }
-
-  protected function reloadRevision(
-    DifferentialRevision $revision): DifferentialRevision {
-
-    return id(new DifferentialRevisionQuery())
-      ->setViewer(PhabricatorUser::getOmnipotentUser())
-      ->withPHIDs(array($revision->getPHID()))
-      ->needReviewers(true)
-      ->needActiveDiffs(true)
-      ->executeOne();
   }
 
   /**
