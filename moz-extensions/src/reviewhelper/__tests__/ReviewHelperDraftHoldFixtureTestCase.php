@@ -19,12 +19,23 @@ abstract class ReviewHelperDraftHoldFixtureTestCase
   protected function configureHold(
     array $overrides = array()): PhabricatorScopedEnv {
 
+    return self::beginHoldEnv($this->getRepository()->getPHID(), $overrides);
+  }
+
+  /**
+   * Configures a working hold for `$repository_phid`, with `$overrides`
+   * applied on top. Tests that don't need storage use this too, so the two
+   * configs can't drift. Callers must hold the returned scope until the test
+   * returns.
+   */
+  public static function beginHoldEnv(
+    string $repository_phid,
+    array $overrides = array()): PhabricatorScopedEnv {
+
     $config = $overrides + array(
       'reviewhelper.draft-hold.enabled' => true,
       'reviewhelper.draft-hold.pilot-phids' => array(),
-      'reviewhelper.draft-hold.repository-phids' => array(
-        $this->getRepository()->getPHID(),
-      ),
+      'reviewhelper.draft-hold.repository-phids' => array($repository_phid),
       'reviewhelper.draft-hold.timeout' => 1200,
       // Nothing listens here, so any request to Review Helper fails.
       'reviewhelper.url' => 'https://reviewhelper.invalid',

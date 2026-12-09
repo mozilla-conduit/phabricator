@@ -190,24 +190,9 @@ final class ReviewHelperDraftHoldTestCase extends PhabricatorTestCase {
    * on top. Callers must hold the returned scope until the test returns.
    */
   private function configure(array $overrides = array()): PhabricatorScopedEnv {
-    $config = $overrides + array(
-      'reviewhelper.draft-hold.enabled' => true,
-      'reviewhelper.draft-hold.pilot-phids' => array(),
-      'reviewhelper.draft-hold.repository-phids' => array(
-        self::REPOSITORY_PHID,
-      ),
-      'reviewhelper.url' => 'https://reviewhelper.example.com',
-      'reviewhelper.bot-username' => 'reviewhelper-bot',
-      'reviewhelper.repository-phids' => array(),
-      'reviewhelper.allow-private-revisions' => false,
-    );
-
-    $env = PhabricatorEnv::beginScopedEnv();
-    foreach ($config as $key => $value) {
-      $env->overrideEnvConfig($key, $value);
-    }
-
-    return $env;
+    return ReviewHelperDraftHoldFixtureTestCase::beginHoldEnv(
+      self::REPOSITORY_PHID,
+      $overrides);
   }
 
 }
