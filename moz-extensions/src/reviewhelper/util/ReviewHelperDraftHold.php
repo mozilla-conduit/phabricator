@@ -387,8 +387,15 @@ final class ReviewHelperDraftHold extends Phobject {
       return false;
     }
 
+    // The omnipotent user, which Review Helper publishes held revisions as,
+    // has no username.
+    $username = $user->getUsername();
+    if ($username === null) {
+      return false;
+    }
+
     // Usernames are case-insensitive, like the config option's validation.
-    return strcasecmp($user->getUsername(), $bot_username) === 0;
+    return strcasecmp($username, $bot_username) === 0;
   }
 
 /* -(  Publishing  )--------------------------------------------------------- */

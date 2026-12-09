@@ -38,6 +38,25 @@ final class ReviewHelperDraftHoldEditTestCase
         'case, like other usernames.'));
   }
 
+  public function testTimeoutReleaseRaisesNoDeprecations() {
+    $env = $this->configureHold();
+    $revision = $this->holdRevision(
+      $this->newDraftRevision($this->generateNewTestUser()));
+
+    $this->assertNoDeprecations(
+      function () use ($revision) {
+        ReviewHelperDraftHold::publishHeldRevision(
+          $revision,
+          ReviewHelperReleaseHoldTransaction::REASON_TIMEOUT);
+      },
+      pht(
+        'Publishing a held revision as the omnipotent user, which has no '.
+        'username, should raise no deprecations.'));
+    $this->assertPublished(
+      $this->reloadRevision($revision),
+      pht('A timeout release should publish a revision waiting for review.'));
+  }
+
   public function testReviewWithFindingsWaitsOnTheAuthor() {
     $env = $this->configureHold();
     $revision = $this->holdRevision(
