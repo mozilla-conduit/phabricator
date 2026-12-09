@@ -47,10 +47,16 @@ final class ReviewHelperRequestReviewHeraldAction extends HeraldAction {
 
   public function applyEffect($object, HeraldEffect $effect) {
     // The hold requested its own review of this diff, and publishing the
-    // revision when the hold ends would otherwise request a second one. Later
-    // edits are handled as usual.
+    // revision when the hold ends would otherwise request a second one. A
+    // release that comes with a new diff, and later edits, are handled as
+    // usual, since the hold's review never saw that diff.
     $xactions = $this->getAdapter()->getAppliedTransactions();
-    if (ReviewHelperDraftHold::releasesHold($xactions)) {
+    $types = mpull($xactions, 'getTransactionType');
+    $updates_diff = in_array(
+      DifferentialRevisionUpdateTransaction::TRANSACTIONTYPE,
+      $types,
+      true);
+    if (ReviewHelperDraftHold::releasesHold($xactions) && !$updates_diff) {
       $this->logEffect(self::DO_HELD);
       return;
     }

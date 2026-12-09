@@ -98,6 +98,29 @@ final class ReviewHelperRequestReviewHeraldActionTestCase
         'already requested one.'));
   }
 
+  public function testReleasingAHoldWithANewDiffIsRequested() {
+    $env = $this->configureReviewHelper();
+    $this->newRequestReviewRule(array($this->getRepository()));
+    $author = $this->generateNewTestUser();
+    $revision = $this->newHeldRevision($author);
+
+    $this->applyRevisionTransactions(
+      $author,
+      $revision,
+      array(
+        $this->newUpdateTransaction($author, $this->getRepository()),
+        ReviewHelperReleaseHoldTransaction::newTransaction(
+          ReviewHelperReleaseHoldTransaction::REASON_AUTHOR_UPDATED),
+      ));
+
+    $this->assertEqual(
+      array('ReviewHelperAutoRequestWorker'),
+      $this->loadQueuedTaskClasses($revision),
+      pht(
+        'A release that comes with a new diff should request a review, since '.
+        'the hold\'s review never saw that diff.'));
+  }
+
   public function testEditAfterTheHoldEndsIsRequested() {
     $env = $this->configureReviewHelper();
     $this->newRequestReviewRule(
