@@ -114,6 +114,29 @@ final class DifferentialSubmitDraftTransactionTestCase
         'should be held.'));
   }
 
+  public function testAbandonInTheSameEditIsKept() {
+    $env = $this->configureHold(
+      array('reviewhelper.draft-hold.repository-phids' => array()));
+    $author = $this->generateNewTestUser();
+    $revision = $this->newDraftRevision($author);
+
+    $this->submit(
+      $author,
+      $revision,
+      array(
+        array(
+          'type' => 'abandon',
+          'value' => true,
+        ),
+      ));
+
+    $this->assertTrue(
+      $this->reloadRevision($revision)->isAbandoned(),
+      pht(
+        'Submitting a revision in the same edit that abandons it should '.
+        'leave it abandoned, not publish it for review.'));
+  }
+
   public function testPublishedRevisionIsUnchanged() {
     $env = $this->configureHold();
     $author = $this->generateNewTestUser();

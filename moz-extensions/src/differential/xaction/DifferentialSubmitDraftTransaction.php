@@ -84,6 +84,12 @@ final class DifferentialSubmitDraftTransaction
         continue;
       }
 
+      // Another action in the same edit, like "Abandon", may have moved the
+      // revision out of draft already.
+      if (!$revision->isDraft() || $revision->getShouldBroadcast()) {
+        continue;
+      }
+
       $revision
         ->setModernRevisionStatus(DifferentialRevisionStatus::NEEDS_REVIEW)
         ->setShouldBroadcast(true);
