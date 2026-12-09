@@ -139,6 +139,27 @@ final class ReviewHelperHoldWorkerTestCase
         'revision for the author to publish.'));
   }
 
+  public function testTimeoutReleaseLeavesFindingsPostedDuringTheSweep() {
+    $env = $this->configureHold(
+      array('reviewhelper.draft-hold.timeout' => 0));
+    $revision = $this->holdRevision(
+      $this->newDraftRevision($this->generateNewTestUser()));
+    ReviewHelperDraftHold::recordFindings($revision);
+    $revision->save();
+
+    // Like a sweep that found the revision overdue just before Review Helper
+    // posted its findings.
+    ReviewHelperDraftHold::publishHeldRevision(
+      $this->reloadRevision($revision),
+      ReviewHelperReleaseHoldTransaction::REASON_TIMEOUT);
+
+    $this->assertHeldInDraft(
+      $this->reloadRevision($revision),
+      pht(
+        'A timeout release should not publish a revision whose findings were '.
+        'posted after the sweep checked it.'));
+  }
+
   public function testTimeoutIgnoresRevisionPublishedByTheAuthor() {
     $env = $this->configureHold(
       array('reviewhelper.draft-hold.timeout' => 0));

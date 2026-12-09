@@ -49,6 +49,13 @@ final class ReviewHelperReleaseHoldTransaction
       return null;
     }
 
+    // The sweep checks for overdue revisions before it locks them, so Review
+    // Helper may have posted findings since. Those wait on the author.
+    $is_timeout = ($value === self::REASON_TIMEOUT);
+    if ($is_timeout && !ReviewHelperDraftHold::isWaitingForReview($object)) {
+      return null;
+    }
+
     return $value;
   }
 
