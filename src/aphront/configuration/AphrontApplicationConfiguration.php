@@ -11,7 +11,6 @@ final class AphrontApplicationConfiguration
   private $request;
   private $host;
   private $path;
-  private $console;
 
   public function buildRequest() {
     $parser = new PhutilQueryStringParser();
@@ -51,15 +50,6 @@ final class AphrontApplicationConfiguration
     return $this->request;
   }
 
-  public function getConsole() {
-    return $this->console;
-  }
-
-  public function setConsole($console) {
-    $this->console = $console;
-    return $this;
-  }
-
   public function setHost($host) {
     $this->host = $host;
     return $this;
@@ -81,17 +71,13 @@ final class AphrontApplicationConfiguration
 
   /**
    * @phutil-external-symbol class PhabricatorStartup
+   * @phutil-external-symbol class SentryLoggerPlugin
    */
   public static function runHTTPRequest(AphrontHTTPSink $sink) {
     if (isset($_SERVER['HTTP_X_SETUP_SELFCHECK'])) {
       $response = self::newSelfCheckResponse();
       return self::writeResponse($sink, $response);
     }
-
-    PhabricatorStartup::beginStartupPhase('multimeter');
-    $multimeter = MultimeterControl::newInstance();
-    $multimeter->setEventContext('<http-init>');
-    $multimeter->setEventViewer('<none>');
 
     // Build a no-op write guard for the setup phase. We'll replace this with a
     // real write guard later on, but we need to survive setup and build a
@@ -130,9 +116,6 @@ final class AphrontApplicationConfiguration
       return self::writeResponse($sink, $response);
     }
 
-    $multimeter->setSampleRate(
-      PhabricatorEnv::getEnvConfig('debug.sample-rate'));
-
     $debug_time_limit = PhabricatorEnv::getEnvConfig('debug.time-limit');
     if ($debug_time_limit) {
       PhabricatorStartup::setDebugTimeLimit($debug_time_limit);
@@ -158,13 +141,8 @@ final class AphrontApplicationConfiguration
         'M' => idx($_SERVER, 'REQUEST_METHOD', '-'),
       ));
 
-    DarkConsoleXHProfPluginAPI::hookProfiler();
-
-    // We just activated the profiler, so we don't need to keep track of
-    // startup phases anymore: it can take over from here.
     PhabricatorStartup::beginStartupPhase('startup.done');
 
-    DarkConsoleErrorLogPluginAPI::registerErrorHandler();
     SentryLoggerPlugin::registerErrorHandler();
 
     $response = PhabricatorSetupCheck::willProcessRequest();
@@ -204,8 +182,7 @@ final class AphrontApplicationConfiguration
       $response = $application->processRequest(
         $request,
         $access_log,
-        $sink,
-        $multimeter);
+        $sink);
       $response_code = $response->getHTTPResponseCode();
     } catch (Exception $ex) {
       $processing_exception = $ex;
@@ -220,16 +197,7 @@ final class AphrontApplicationConfiguration
         'T' => PhabricatorStartup::getMicrosecondsSinceStart(),
       ));
 
-    $multimeter->newEvent(
-      MultimeterEvent::TYPE_REQUEST_TIME,
-      $multimeter->getEventContext(),
-      PhabricatorStartup::getMicrosecondsSinceStart());
-
     $access_log->write();
-
-    $multimeter->saveEvents();
-
-    DarkConsoleXHProfPluginAPI::saveProfilerSample($access_log);
 
     PhabricatorStartup::disconnectRateLimits(
       array(
@@ -245,8 +213,7 @@ final class AphrontApplicationConfiguration
   public function processRequest(
     AphrontRequest $request,
     PhutilDeferredLog $access_log,
-    AphrontHTTPSink $sink,
-    MultimeterControl $multimeter) {
+    AphrontHTTPSink $sink) {
 
     $this->setRequest($request);
 
@@ -257,7 +224,6 @@ final class AphrontApplicationConfiguration
       array(
         'C' => $controller_class,
       ));
-    $multimeter->setEventContext('web.'.$controller_class);
 
     $request->setController($controller);
     $request->setURIMap($uri_data);
@@ -277,7 +243,6 @@ final class AphrontApplicationConfiguration
             'u' => $request->getUser()->getUserName(),
             'P' => $request->getUser()->getPHID(),
           ));
-        $multimeter->setEventViewer('user.'.$request->getUser()->getPHID());
       }
 
       if (!$response) {
@@ -707,8 +672,8 @@ final class AphrontApplicationConfiguration
         break;
       }
 
-      $hash = spl_object_hash($response);
-      if (isset($seen[$hash])) {
+      $id = spl_object_id($response);
+      if (isset($seen[$id])) {
         throw new Exception(
           pht(
             'Failure while producing response for object of class "%s": '.
@@ -718,7 +683,7 @@ final class AphrontApplicationConfiguration
             get_class($response)));
       }
 
-      $seen[$hash] = true;
+      $seen[$id] = true;
 
       $new_response = $response->produceAphrontResponse();
       $this->validateProducerResponse($response, $new_response);
@@ -824,8 +789,8 @@ final class AphrontApplicationConfiguration
     $raw_input = PhabricatorStartup::getRawInput();
     $parser = new PhutilQueryStringParser();
 
-    if (strlen($raw_input)) {
-      $content_type = idx($_SERVER, 'CONTENT_TYPE');
+    if (phutil_nonempty_string($raw_input)) {
+      $content_type = idx($_SERVER, 'CONTENT_TYPE', '');
       $is_multipart = preg_match('@^multipart/form-data@i', $content_type);
       if ($is_multipart) {
         $multipart_parser = id(new AphrontMultipartParser())

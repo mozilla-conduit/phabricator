@@ -178,7 +178,7 @@ final class DifferentialChangesetParser extends Phobject {
     return $renderer;
   }
 
-  const CACHE_VERSION = 14;
+  const CACHE_VERSION = 16;
   const CACHE_MAX_SIZE = 8e6;
 
   const ATTR_GENERATED  = 'attr:generated';
@@ -441,6 +441,10 @@ final class DifferentialChangesetParser extends Phobject {
       return false;
     }
 
+    if ($this->viewer && !$this->viewer->isLoggedIn()) {
+      return false;
+    }
+
     if ($this->highlightErrors) {
       return false;
     }
@@ -546,7 +550,10 @@ final class DifferentialChangesetParser extends Phobject {
   private function applyIntraline(&$render, $intra, $corpus) {
 
     foreach ($render as $key => $text) {
-      $result = $text;
+      // Link URLs before applying intraline highlighting: the intraline
+      // code treats the new "<a />" tags like any other markup and keeps
+      // its own "<span />" tags balanced around them.
+      $result = DifferentialSourceLinkifier::linkifyLine($text);
 
       if (isset($intra[$key])) {
         $result = PhabricatorDifferenceEngine::applyIntralineDiff(

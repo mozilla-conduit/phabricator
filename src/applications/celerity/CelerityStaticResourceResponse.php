@@ -174,12 +174,6 @@ final class CelerityStaticResourceResponse extends Phobject {
     $uri = $this->getURI($map, $name);
     $type = $map->getResourceTypeForName($name);
 
-    $multimeter = MultimeterControl::getInstance();
-    if ($multimeter) {
-      $event_type = MultimeterEvent::TYPE_STATIC_RESOURCE;
-      $multimeter->newEvent($event_type, 'rsrc.'.$name, 1);
-    }
-
     switch ($type) {
       case 'css':
         return phutil_tag(
@@ -223,7 +217,6 @@ final class CelerityStaticResourceResponse extends Phobject {
       $higher_priority_names = array(
         'refresh-csrf',
         'aphront-basic-tokenizer',
-        'dark-console',
         'history-install',
       );
 

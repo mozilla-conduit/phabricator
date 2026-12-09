@@ -87,7 +87,6 @@ final class PhabricatorDiffusionApplication extends PhabricatorApplication {
           'delete/' => 'DiffusionRepositoryEditDeleteController',
           'update/' => 'DiffusionRepositoryEditUpdateController',
           'publish/' => 'DiffusionRepositoryEditPublishingController',
-          'testautomation/' => 'DiffusionRepositoryTestAutomationController',
         ),
         'pathtree/(?P<dblob>.*)' => 'DiffusionPathTreeController',
       ),
@@ -182,19 +181,6 @@ final class PhabricatorDiffusionApplication extends PhabricatorApplication {
       ),
       DiffusionCreateRepositoriesCapability::CAPABILITY => array(
         'default' => PhabricatorPolicies::POLICY_ADMIN,
-      ),
-    );
-  }
-
-  public function getMailCommandObjects() {
-    return array(
-      'commit' => array(
-        'name' => pht('Email Commands: Commits'),
-        'header' => pht('Interacting with Commits'),
-        'object' => new PhabricatorRepositoryCommit(),
-        'summary' => pht(
-          'This page documents the commands you can use to interact with '.
-          'commits and audits in Diffusion.'),
       ),
     );
   }

@@ -18,7 +18,10 @@ class SentryLoggerPlugin extends Phobject {
     # loop through each pair
     foreach ($pairs as $i) {
       # split into name and value
-      list($name,$value) = explode('=', $i, 2);
+      // A bare key like `flag` has no `=`, so its value is `null`.
+      $parts = explode('=', $i, 2);
+      $name = $parts[0];
+      $value = idx($parts, 1);
 
       # if name already exists
       if( isset($arr[$name]) ) {
@@ -43,10 +46,11 @@ class SentryLoggerPlugin extends Phobject {
   public static function generate_query_str($array) {
     $params = array();
     foreach ($array as $k => $v) {
-      if (is_array($v))
-        $params[] = append_params($v, urlencode($k));
-      else
-        $params[] = urlencode($k) . '=' . urlencode($v);
+      // `parse_query_str()` collects the values of a repeated key in a list.
+      // Avoid `(array)` here, since it turns a bare key's `null` into `array()`.
+      foreach (is_array($v) ? $v : array($v) as $value) {
+        $params[] = urlencode($k) . '=' . urlencode($value ?? '');
+      }
     }
 
     return implode('&', $params);
@@ -57,17 +61,16 @@ class SentryLoggerPlugin extends Phobject {
       $fields_re = '/^(__csrf__|token)$/i';
     }
 
-    $sanitize = function(&$item, $key, $fields_re) {
-      if (empty($key)) {
-        return;
-      }
-      if (preg_match($fields_re, $key)) {
-        $item = '********';
-      }
-    };
-
     if (is_array($array)) {
-      array_walk_recursive($array, $sanitize, $fields_re);
+      foreach ($array as $key => $value) {
+        // Mask the whole value of a matching key, so the values of a repeated
+        // query key or a nested object are masked too.
+        if (is_string($key) && preg_match($fields_re, $key)) {
+          $array[$key] = '********';
+        } else if (is_array($value)) {
+          $array[$key] = self::filter_values($value, $fields_re);
+        }
+      }
     } else {
       if (preg_match($fields_re, $array)) {
         $array = '********';
@@ -77,7 +80,21 @@ class SentryLoggerPlugin extends Phobject {
     return $array;
   }
 
+  public static function filter_headers($headers) {
+    // Take the CSRF header's name from `AphrontRequest`, so it can't drift.
+    $fields_re = sprintf(
+      '/^(Cookie|%s)$/i',
+      preg_quote(AphrontRequest::getCSRFHeaderName(), '/'));
+
+    return self::filter_values($headers, $fields_re);
+  }
+
   public static function handleError($event, $value, $metadata) {
+    // PHP deprecation warnings are only logged, and would flood Sentry.
+    if ($event === PhutilErrorHandler::DEPRECATED) {
+      return;
+    }
+
     $sentry_dsn = PhabricatorEnv::getEnvConfigIfExists('sentry.dsn');
 
     if (empty($sentry_dsn)) {
@@ -89,27 +106,36 @@ class SentryLoggerPlugin extends Phobject {
     require_once $root . '/externals/extensions/autoload.php';
 
     $before_send = function(Sentry\Event $event) {
-      $integration = new Sentry\Integration\RequestIntegration(new Sentry\Options());
-      Sentry\Integration\RequestIntegration::applyToEvent($integration, $event);
       $request = $event->getRequest();
 
-      // Sanitize HTTP POST data
-      $request['data'] = self::filter_values($request['data']);
+      // `RequestIntegration` leaves out the parts a request doesn't have.
 
-      if (is_array($request['data']) && array_key_exists('params', $request['data'])) {
-        try {
-          $params = phutil_json_decode($request['data']['params']);
-          $params = self::filter_values($params);
-          $request['data']['params'] = phutil_json_encode($params);
-        } catch (PhutilJSONParserException $ex) {
-          // data['params'] wasn't JSON, so we're finished sanitizing the request data.
+      // Sanitize HTTP POST data
+      if (isset($request['data'])) {
+        $request['data'] = self::filter_values($request['data']);
+
+        if (is_array($request['data']) &&
+            is_string(idx($request['data'], 'params'))) {
+          try {
+            $params = phutil_json_decode($request['data']['params']);
+            $params = self::filter_values($params);
+            $request['data']['params'] = phutil_json_encode($params);
+          } catch (PhutilJSONParserException $ex) {
+            // data['params'] wasn't JSON, so we're finished sanitizing the request data.
+          }
         }
       }
 
-      // Sanitize query string
-      $query_data = self::parse_query_str($request['query_string']);
-      $query_data = self::filter_values($query_data);
-      $request['query_string'] = self::generate_query_str($query_data);
+      // Sanitize query string. The URL includes it too, unsanitized, so drop
+      // it there and leave it to `query_string`.
+      if (isset($request['url'])) {
+        $request['url'] = head(explode('?', $request['url'], 2));
+      }
+      if (isset($request['query_string'])) {
+        $query_data = self::parse_query_str($request['query_string']);
+        $query_data = self::filter_values($query_data);
+        $request['query_string'] = self::generate_query_str($query_data);
+      }
 
       // Sanitize cookie data
       if (isset($request['cookies'])) {
@@ -117,26 +143,36 @@ class SentryLoggerPlugin extends Phobject {
       }
 
       // Sanitize header data
-      $request['headers'] = self::filter_values($request['headers'], '/^(Cookie|X-Phabricator-Csfr)$/i');
+      if (isset($request['headers'])) {
+        $request['headers'] = self::filter_headers($request['headers']);
+      }
 
       $event->setRequest($request);
       return $event;
     };
 
-    // Configure the client
-    $clientBuilder = Sentry\ClientBuilder::create(['dsn' => $sentry_dsn]);
-    $client = $clientBuilder->getClient();
-    $options = $client->getOptions();
-    $options->setBeforeSendCallback($before_send);
+    // Configure the client. The default integrations would also install
+    // Sentry's own PHP error and exception handlers, but errors reach Sentry
+    // through `PhutilErrorHandler`, which calls this.
+    Sentry\init(array(
+      'dsn' => $sentry_dsn,
+      'before_send' => $before_send,
+      'default_integrations' => false,
+      'integrations' => array(
+        new Sentry\Integration\RequestIntegration(),
+        new Sentry\Integration\EnvironmentIntegration(),
+        new Sentry\Integration\FrameContextifierIntegration(),
+      ),
+    ));
 
     switch ($event) {
       case PhutilErrorHandler::EXCEPTION:
         // $value is of type Exception
-        $client->captureException($value);
+        Sentry\captureException($value);
         break;
       case PhutilErrorHandler::ERROR:
         // $value is a simple string
-        $client->captureMessage($value);
+        Sentry\captureMessage($value);
         break;
       default:
         error_log(pht('Unknown event: %s', $event));

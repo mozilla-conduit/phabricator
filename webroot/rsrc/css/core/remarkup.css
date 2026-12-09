@@ -278,19 +278,6 @@ video.phabricator-media {
   background: #ffaaaa;
 }
 
-.phabricator-remarkup .phriction-link {
-  font-weight: bold;
-}
-
-.phabricator-remarkup .phriction-link-missing {
-  color: {$red};
-  text-decoration: underline;
-}
-
-.phabricator-remarkup .phriction-link-lock {
-  color: {$greytext};
-}
-
 .phabricator-remarkup .remarkup-note {
   margin: 16px 0;
   padding: 12px;
@@ -626,14 +613,6 @@ var.remarkup-assist-textarea {
   background-color: {$sh-redbackground};
 }
 
-.remarkup-cowsay {
-  white-space: pre-wrap;
-}
-
-.remarkup-figlet {
-  white-space: pre-wrap;
-}
-
 .remarkup-assist {
   width: 14px;
   height: 14px;
@@ -651,11 +630,7 @@ var.remarkup-assist-textarea {
   opacity: 1.0;
 }
 
-.phabricator-image-macro-hero {
-  margin: auto;
-  max-width: 95%;
-}
-
+/* Comments rendered before macros were removed may still be cached. */
 .phabricator-remarkup-macro {
   height: auto;
   max-width: 100%;

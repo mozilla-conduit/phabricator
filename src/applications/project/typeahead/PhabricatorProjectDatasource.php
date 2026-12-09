@@ -21,7 +21,9 @@ final class PhabricatorProjectDatasource
     $raw_query = $this->getRawQuery();
 
     // Allow users to type "#qa" or "qa" to find "Quality Assurance".
-    $raw_query = ltrim($raw_query, '#');
+    if ($raw_query !== null) {
+      $raw_query = ltrim($raw_query, '#');
+    }
     $tokens = self::tokenizeString($raw_query);
 
     $query = id(new PhabricatorProjectQuery())
@@ -48,18 +50,6 @@ final class PhabricatorProjectDatasource
 
     $projs = mpull($projs, null, 'getPHID');
 
-    $must_have_cols = $this->getParameter('mustHaveColumns', false);
-    if ($must_have_cols) {
-      $columns = id(new PhabricatorProjectColumnQuery())
-        ->setViewer($viewer)
-        ->withProjectPHIDs(array_keys($projs))
-        ->withIsProxyColumn(false)
-        ->execute();
-      $has_cols = mgroup($columns, 'getProjectPHID');
-    } else {
-      $has_cols = array_fill_keys(array_keys($projs), true);
-    }
-
     $is_browse = $this->getIsBrowse();
     if ($is_browse && $projs) {
       // TODO: This is a little ad-hoc, but we don't currently have
@@ -78,12 +68,8 @@ final class PhabricatorProjectDatasource
     foreach ($projs as $proj) {
       $phid = $proj->getPHID();
 
-      if (!isset($has_cols[$phid])) {
-        continue;
-      }
-
       $slug = $proj->getPrimarySlug();
-      if (!strlen($slug)) {
+      if (!phutil_nonempty_string($slug)) {
         foreach ($proj->getSlugs() as $slug_object) {
           $slug = $slug_object->getSlug();
           if (strlen($slug)) {
@@ -94,7 +80,7 @@ final class PhabricatorProjectDatasource
 
       // If we're building results for the autocompleter and this project
       // doesn't have any usable slugs, don't return it as a result.
-      if ($for_autocomplete && !strlen($slug)) {
+      if ($for_autocomplete && !phutil_nonempty_string($slug)) {
         continue;
       }
 
@@ -132,7 +118,7 @@ final class PhabricatorProjectDatasource
         ->setPriorityType('proj')
         ->setClosed($closed);
 
-      if (strlen($slug)) {
+      if (phutil_nonempty_string($slug)) {
         $proj_result->setAutocomplete('#'.$slug);
       }
 
@@ -142,7 +128,7 @@ final class PhabricatorProjectDatasource
         $proj_result->addAttribute($proj->getDisplayIconName());
 
         $description = idx($descriptions, $phid);
-        if (strlen($description)) {
+        if (phutil_nonempty_string($description)) {
           $summary = PhabricatorMarkupEngine::summarizeSentence($description);
           $proj_result->addAttribute($summary);
         }

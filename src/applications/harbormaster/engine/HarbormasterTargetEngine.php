@@ -44,6 +44,13 @@ final class HarbormasterTargetEngine extends Phobject {
       $object->getHarbormasterBuildablePHID(),
       $object->getHarbormasterContainerPHID());
 
+    // A newly created buildable has no object attached, but its policy (which
+    // `generateBuildTargetMap()` checks) comes from the object. Diffs and
+    // commits are their own buildable objects, so attach them directly.
+    if ($buildable->getBuildablePHID() === $object->getPHID()) {
+      $buildable->attachBuildableObject($object);
+    }
+
     $target_map = $this->generateBuildTargetMap($buildable, $step_map);
 
     return $target_map;
@@ -195,6 +202,15 @@ final class HarbormasterTargetEngine extends Phobject {
         // recently introduced, but we don't currently try to construct them.)
         continue;
       }
+
+      // Require CAN_EDIT on the buildable before creating a new build.
+      // This ensures only the object's owner (e.g. the revision author) can
+      // become the build initiator, preventing other viewers from racing to
+      // call queryautotargets first and then forging results via sendmessage.
+      PhabricatorPolicyFilter::requireCapability(
+        $viewer,
+        $buildable,
+        PhabricatorPolicyCapability::CAN_EDIT);
 
       // NOTE: Normally, `applyPlan()` does not actually generate targets.
       // We need to apply the plan in-process to perform target generation.

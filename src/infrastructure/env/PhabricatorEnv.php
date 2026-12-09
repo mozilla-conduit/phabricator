@@ -78,13 +78,10 @@ final class PhabricatorEnv extends Phobject {
     // and are not vulnerable to CSRF.
     AphrontWriteGuard::allowDangerousUnguardedWrites(true);
 
-    // There are several places where we log information (about errors, events,
-    // service calls, etc.) for analysis via DarkConsole or similar. These are
-    // useful for web requests, but grow unboundedly in long-running scripts and
-    // daemons. Discard data as it arrives in these cases.
+    // The service profiler logs every service call, which is useful for web
+    // requests but grows unboundedly in long-running scripts and daemons.
+    // Discard data as it arrives in these cases.
     PhutilServiceProfiler::getInstance()->enableDiscardMode();
-    DarkConsoleErrorLogPluginAPI::enableDiscardMode();
-    DarkConsoleEventPluginAPI::enableDiscardMode();
   }
 
 
@@ -125,7 +122,7 @@ final class PhabricatorEnv extends Phobject {
     // If an instance identifier is defined, write it into the environment so
     // it's available to subprocesses.
     $instance = self::getEnvConfig('cluster.instance');
-    if (strlen($instance)) {
+    if (phutil_nonempty_string($instance)) {
       putenv('PHABRICATOR_INSTANCE='.$instance);
       $_ENV['PHABRICATOR_INSTANCE'] = $instance;
     }
@@ -432,7 +429,7 @@ final class PhabricatorEnv extends Phobject {
     $uri = new PhutilURI($raw_uri);
 
     $host = $uri->getDomain();
-    if (!strlen($host)) {
+    if (!phutil_nonempty_string($host)) {
       return false;
     }
 
@@ -455,7 +452,7 @@ final class PhabricatorEnv extends Phobject {
     $self_map = array();
     foreach ($self_uris as $self_uri) {
       $host = id(new PhutilURI($self_uri))->getDomain();
-      if (!strlen($host)) {
+      if (!phutil_nonempty_string($host)) {
         continue;
       }
 
@@ -604,7 +601,7 @@ final class PhabricatorEnv extends Phobject {
     self::dropConfigCache();
     $source = new PhabricatorConfigDictionarySource(array());
     self::$sourceStack->pushSource($source);
-    return spl_object_hash($source);
+    return spl_object_id($source);
   }
 
 
@@ -614,7 +611,7 @@ final class PhabricatorEnv extends Phobject {
   public static function popTestEnvironment($key) {
     self::dropConfigCache();
     $source = self::$sourceStack->popSource();
-    $stack_key = spl_object_hash($source);
+    $stack_key = spl_object_id($source);
     if ($stack_key !== $key) {
       self::$sourceStack->pushSource($source);
       throw new Exception(
@@ -661,7 +658,7 @@ final class PhabricatorEnv extends Phobject {
   public static function isValidLocalURIForLink($uri) {
     $uri = (string)$uri;
 
-    if (!strlen($uri)) {
+    if (!phutil_nonempty_string($uri)) {
       return false;
     }
 
@@ -726,7 +723,7 @@ final class PhabricatorEnv extends Phobject {
     $uri = new PhutilURI($raw_uri);
 
     $proto = $uri->getProtocol();
-    if (!strlen($proto)) {
+    if (!$proto) {
       throw new Exception(
         pht(
           'URI "%s" is not a valid linkable resource. A valid linkable '.
@@ -745,7 +742,7 @@ final class PhabricatorEnv extends Phobject {
     }
 
     $domain = $uri->getDomain();
-    if (!strlen($domain)) {
+    if (!$domain) {
       throw new Exception(
         pht(
           'URI "%s" is not a valid linkable resource. A valid linkable '.
@@ -793,7 +790,7 @@ final class PhabricatorEnv extends Phobject {
     $uri = new PhutilURI($raw_uri);
 
     $proto = $uri->getProtocol();
-    if (!strlen($proto)) {
+    if (!$proto) {
       throw new Exception(
         pht(
           'URI "%s" is not a valid fetchable resource. A valid fetchable '.
@@ -812,7 +809,7 @@ final class PhabricatorEnv extends Phobject {
     }
 
     $domain = $uri->getDomain();
-    if (!strlen($domain)) {
+    if (!$domain) {
       throw new Exception(
         pht(
           'URI "%s" is not a valid fetchable resource. A valid fetchable '.
@@ -847,6 +844,39 @@ final class PhabricatorEnv extends Phobject {
     $resolved_uri->setDomain(head($addresses));
 
     return array($resolved_uri, $domain);
+  }
+
+
+  /**
+   * Validate a remote URI and return a rebinding-safe ($fetch_uri, $fetch_host)
+   * pair for use with HTTPSFuture.
+   *
+   * For HTTP, returns the pre-resolved IP URI plus the original domain as the
+   * Host header value, eliminating DNS re-resolution at request time. For
+   * HTTPS, returns the original URI and null (cURL cannot verify SSL certs
+   * against bare IPs, but rebinding is not practical without a valid cert).
+   *
+   * @param string URI to fetch.
+   * @param list<string> Allowed protocols.
+   * @return pair<wild, string|null> Fetch URI and optional Host header value.
+   * @task uri
+   */
+  public static function requireSafeRemoteURIForFetch(
+    $raw_uri,
+    array $protocols) {
+
+    list($resolved_uri, $domain) = self::requireValidRemoteURIForFetch(
+      $raw_uri,
+      $protocols);
+
+    $uri = new PhutilURI($raw_uri);
+    if ($uri->getProtocol() === 'http') {
+      $port = $uri->getPort();
+      $host = $port ? $domain.':'.$port : $domain;
+      return array($resolved_uri, $host);
+    }
+
+    return array($raw_uri, null);
   }
 
 
@@ -940,7 +970,7 @@ final class PhabricatorEnv extends Phobject {
     do {
       $source = self::$sourceStack->popSource();
       array_unshift($tmp, $source);
-      if (spl_object_hash($source) == $stack_key) {
+      if (spl_object_id($source) == $stack_key) {
         $source->setKeys(array($key => $value));
         break;
       }

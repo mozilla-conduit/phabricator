@@ -11,8 +11,9 @@ final class DifferentialTransactionEditor
   private $wasBroadcasting;
   private $isDraftDemotion;
 
-  private $ownersDiff;
-  private $ownersChangesets;
+
+  private $mergeCheckDiffPHID;
+  private $mergeCheckStackChanged = false;
 
   public function getEditorApplicationClass() {
     return 'PhabricatorDifferentialApplication';
@@ -133,8 +134,14 @@ final class DifferentialTransactionEditor
       switch ($xaction->getTransactionType()) {
         case PhabricatorTransactions::TYPE_INLINESTATE:
           // If we have an "Inline State" transaction already, the caller
-          // built it for us so we don't need to expand it again.
-          $this->didExpandInlineState = true;
+          // built it for us so we don't need to expand it again. States set
+          // explicitly with `inline.done` do not include the pending ones, so
+          // those are still expanded and merged in.
+          if ($xaction->getMetadataValue('inline.explicit')) {
+            $this->refreshInlineStateOldValue($xaction);
+          } else {
+            $this->didExpandInlineState = true;
+          }
           break;
         case DifferentialRevisionPlanChangesTransaction::TRANSACTIONTYPE:
           if ($xaction->getMetadataValue('draft.demote')) {
@@ -149,18 +156,123 @@ final class DifferentialTransactionEditor
     return parent::expandTransactions($object, $xactions);
   }
 
+  /**
+   * Read the current states of the inlines in an explicit state transaction.
+   *
+   * The `inline.done` edit type reads them before the revision is locked, so
+   * another edit may have changed them since.
+   */
+  private function refreshInlineStateOldValue(
+    PhabricatorApplicationTransaction $xaction) {
+
+    $phids = array_keys($xaction->getNewValue());
+    $comments = id(new DifferentialTransactionComment())->loadAllWhere(
+      'phid IN (%Ls)',
+      $phids);
+
+    $states = mpull($comments, 'getFixedState', 'getPHID');
+
+    $xaction->setOldValue(array_select_keys($states, $phids));
+  }
+
+  protected function filterTransactions(
+    PhabricatorLiskDAO $object,
+    array $xactions) {
+
+    foreach ($xactions as $xaction) {
+      $type = $xaction->getTransactionType();
+      if ($type === PhabricatorTransactions::TYPE_INLINESTATE) {
+        $this->removeUnchangedInlineStates($xaction);
+      }
+    }
+
+    return parent::filterTransactions($object, $xactions);
+  }
+
+  /**
+   * Remove inlines which are already in their new state from a transaction.
+   *
+   * Otherwise they render as changes, and maps merged in different orders
+   * compare as different, so a transaction which changes nothing has effect.
+   */
+  private function removeUnchangedInlineStates(
+    PhabricatorApplicationTransaction $xaction) {
+
+    $old = $xaction->getOldValue();
+    $new = $xaction->getNewValue();
+
+    foreach ($new as $phid => $state) {
+      // An inline which has never been marked is "Not Done".
+      $old_state = idx($old, $phid);
+      if ($old_state === null) {
+        $old_state = PhabricatorInlineComment::STATE_UNDONE;
+      }
+
+      if ($old_state === $state) {
+        unset($new[$phid]);
+      }
+    }
+
+    $phids = array_keys($new);
+    sort($phids);
+
+    $details = $xaction->getMetadataValue('inline.details', array());
+
+    $xaction
+      ->setMetadataValue('inline.details', array_select_keys($details, $phids))
+      ->setOldValue(array_select_keys($old, $phids))
+      ->setNewValue(array_select_keys($new, $phids));
+  }
+
+  protected function mergeTransactions(
+    PhabricatorApplicationTransaction $u,
+    PhabricatorApplicationTransaction $v) {
+
+    switch ($u->getTransactionType()) {
+      case PhabricatorTransactions::TYPE_INLINESTATE:
+        return $this->mergeInlineStateTransactions($u, $v);
+    }
+
+    return parent::mergeTransactions($u, $v);
+  }
+
+  /**
+   * Merge inline state transactions into one, so they render as one story.
+   * States set explicitly with `inline.done` win over pending ones.
+   */
+  private function mergeInlineStateTransactions(
+    PhabricatorApplicationTransaction $u,
+    PhabricatorApplicationTransaction $v) {
+
+    if ($v->getMetadataValue('inline.explicit') ||
+        !$u->getMetadataValue('inline.explicit')) {
+      $first = $u;
+      $last = $v;
+    } else {
+      $first = $v;
+      $last = $u;
+    }
+
+    $is_explicit = ($u->getMetadataValue('inline.explicit') &&
+      $v->getMetadataValue('inline.explicit'));
+
+    return id(clone $u)
+      ->setMetadataValue('inline.explicit', $is_explicit)
+      ->setMetadataValue(
+        'inline.details',
+        $last->getMetadataValue('inline.details', array()) +
+          $first->getMetadataValue('inline.details', array()))
+      ->setOldValue($first->getOldValue() + $last->getOldValue())
+      ->setNewValue($last->getNewValue() + $first->getNewValue());
+  }
+
   protected function expandTransaction(
     PhabricatorLiskDAO $object,
     PhabricatorApplicationTransaction $xaction) {
 
     $results = parent::expandTransaction($object, $xaction);
 
-    $actor = $this->getActor();
     $actor_phid = $this->getActingAsPHID();
-    $type_edge = PhabricatorTransactions::TYPE_EDGE;
-
-    $edge_ref_task = DifferentialRevisionHasTaskEdgeType::EDGECONST;
-
     $want_downgrade = array();
     $must_downgrade = array();
     if ($this->getIsCloseByCommit()) {
@@ -200,44 +312,6 @@ final class DifferentialTransactionEditor
 
     $new_author_phid = null;
     switch ($xaction->getTransactionType()) {
-      case DifferentialRevisionUpdateTransaction::TRANSACTIONTYPE:
-        if ($this->getIsCloseByCommit()) {
-          // Don't bother with any of this if this update is a side effect of
-          // commit detection.
-          break;
-        }
-
-        // When a revision is updated and the diff comes from a branch named
-        // "T123" or similar, automatically associate the commit with the
-        // task that the branch names.
-
-        $maniphest = 'PhabricatorManiphestApplication';
-        if (PhabricatorApplication::isClassInstalled($maniphest)) {
-          $diff = $this->requireDiff($xaction->getNewValue());
-          $branch = $diff->getBranch();
-
-          // No "$", to allow for branches like T123_demo.
-          $match = null;
-          if (preg_match('/^T(\d+)/i', $branch, $match)) {
-            $task_id = $match[1];
-            $tasks = id(new ManiphestTaskQuery())
-              ->setViewer($this->getActor())
-              ->withIDs(array($task_id))
-              ->execute();
-            if ($tasks) {
-              $task = head($tasks);
-              $task_phid = $task->getPHID();
-
-              $results[] = id(new DifferentialTransaction())
-                ->setTransactionType($type_edge)
-                ->setMetadataValue('edge:type', $edge_ref_task)
-                ->setIgnoreOnNoEffect(true)
-                ->setNewValue(array('+' => array($task_phid => $task_phid)));
-            }
-          }
-        }
-        break;
-
       case DifferentialRevisionCommandeerTransaction::TRANSACTIONTYPE:
         $new_author_phid = $actor_phid;
         break;
@@ -262,6 +336,9 @@ final class DifferentialTransactionEditor
         case PhabricatorTransactions::TYPE_COMMENT:
         case DifferentialRevisionUpdateTransaction::TRANSACTIONTYPE:
         case DifferentialTransaction::TYPE_INLINE:
+        // Only explicit `inline.done` states get here, since other inline
+        // state transactions already include the pending states.
+        case PhabricatorTransactions::TYPE_INLINESTATE:
           $this->didExpandInlineState = true;
 
           $query_template = id(new DifferentialDiffInlineCommentQuery())
@@ -351,6 +428,7 @@ final class DifferentialTransactionEditor
     $should_index_paths = false;
     $should_index_hashes = false;
     $need_changesets = false;
+    $stack_changed = false;
 
     foreach ($xactions as $xaction) {
       switch ($xaction->getTransactionType()) {
@@ -371,6 +449,23 @@ final class DifferentialTransactionEditor
 
           $should_index_paths = true;
           break;
+        case DifferentialRevisionCloseTransaction::TRANSACTIONTYPE:
+        case DifferentialRevisionAbandonTransaction::TRANSACTIONTYPE:
+        case DifferentialRevisionReopenTransaction::TRANSACTIONTYPE:
+          // Whether this revision will land at all just changed, so whatever
+          // is stacked above it is landing onto a different tree than before.
+          $stack_changed = true;
+          break;
+        case PhabricatorTransactions::TYPE_EDGE:
+          switch ($xaction->getMetadataValue('edge:type')) {
+            case DifferentialRevisionDependsOnRevisionEdgeType::EDGECONST:
+            case DifferentialRevisionDependedOnByRevisionEdgeType::EDGECONST:
+              // The stack was re-wired, so this revision (and everything above
+              // it) may now land on top of a different set of changes.
+              $stack_changed = true;
+              break;
+          }
+          break;
       }
     }
 
@@ -389,9 +484,15 @@ final class DifferentialTransactionEditor
       }
 
       if ($has_new_diff) {
-        $this->ownersDiff = $new_diff;
-        $this->ownersChangesets = $new_diff->getChangesets();
+        // Only record what needs rechecking here. The tasks themselves are
+        // queued once the transaction has committed, in
+        // `queueMergeConflictChecks`.
+        $this->mergeCheckDiffPHID = $new_diff->getPHID();
       }
+    }
+
+    if ($stack_changed) {
+      $this->mergeCheckStackChanged = true;
     }
 
     $xactions = $this->updateReviewStatus($object, $xactions);
@@ -819,16 +920,6 @@ final class DifferentialTransactionEditor
       return array();
     }
     $content_block = implode("\n\n", $content_parts);
-    $task_map = array();
-    $task_refs = id(new ManiphestCustomFieldStatusParser())
-      ->parseCorpus($content_block);
-    foreach ($task_refs as $match) {
-      foreach ($match['monograms'] as $monogram) {
-        $task_id = (int)trim($monogram, 'tT');
-        $task_map[$task_id] = true;
-      }
-    }
-
     $rev_map = array();
     $rev_refs = id(new DifferentialCustomFieldDependsOnParser())
       ->parseCorpus($content_block);
@@ -840,21 +931,7 @@ final class DifferentialTransactionEditor
     }
 
     $edges = array();
-    $task_phids = array();
     $rev_phids = array();
-
-    if ($task_map) {
-      $tasks = id(new ManiphestTaskQuery())
-        ->setViewer($this->getActor())
-        ->withIDs(array_keys($task_map))
-        ->execute();
-
-      if ($tasks) {
-        $task_phids = mpull($tasks, 'getPHID', 'getPHID');
-        $edge_related = DifferentialRevisionHasTaskEdgeType::EDGECONST;
-        $edges[$edge_related] = $task_phids;
-      }
-    }
 
     if ($rev_map) {
       $revs = id(new DifferentialRevisionQuery())
@@ -898,7 +975,6 @@ final class DifferentialTransactionEditor
       $revert_phids = array();
     }
 
-    $this->addUnmentionablePHIDs($task_phids);
     $this->addUnmentionablePHIDs($rev_phids);
     $this->addUnmentionablePHIDs($revert_phids);
 
@@ -1026,201 +1102,6 @@ final class DifferentialTransactionEditor
     return true;
   }
 
-  protected function didApplyHeraldRules(
-    PhabricatorLiskDAO $object,
-    HeraldAdapter $adapter,
-    HeraldTranscript $transcript) {
-
-    $repository = $object->getRepository();
-    if (!$repository) {
-      return array();
-    }
-
-    $diff = $this->ownersDiff;
-    $changesets = $this->ownersChangesets;
-
-    $this->ownersDiff = null;
-    $this->ownersChangesets = null;
-
-    if (!$changesets) {
-      return array();
-    }
-
-    $packages = PhabricatorOwnersPackage::loadAffectedPackagesForChangesets(
-      $repository,
-      $diff,
-      $changesets);
-    if (!$packages) {
-      return array();
-    }
-
-    // Identify the packages with "Non-Owner Author" review rules and remove
-    // them if the author has authority over the package.
-
-    $autoreview_map = PhabricatorOwnersPackage::getAutoreviewOptionsMap();
-    $need_authority = array();
-    foreach ($packages as $package) {
-      $autoreview_setting = $package->getAutoReview();
-
-      $spec = idx($autoreview_map, $autoreview_setting);
-      if (!$spec) {
-        continue;
-      }
-
-      if (idx($spec, 'authority')) {
-        $need_authority[$package->getPHID()] = $package->getPHID();
-      }
-    }
-
-    if ($need_authority) {
-      $authority = id(new PhabricatorOwnersPackageQuery())
-        ->setViewer(PhabricatorUser::getOmnipotentUser())
-        ->withPHIDs($need_authority)
-        ->withAuthorityPHIDs(array($object->getAuthorPHID()))
-        ->execute();
-      $authority = mpull($authority, null, 'getPHID');
-
-      foreach ($packages as $key => $package) {
-        $package_phid = $package->getPHID();
-        if (isset($authority[$package_phid])) {
-          unset($packages[$key]);
-          continue;
-        }
-      }
-
-      if (!$packages) {
-        return array();
-      }
-    }
-
-    $auto_subscribe = array();
-    $auto_review = array();
-    $auto_block = array();
-
-    foreach ($packages as $package) {
-      switch ($package->getAutoReview()) {
-        case PhabricatorOwnersPackage::AUTOREVIEW_REVIEW:
-        case PhabricatorOwnersPackage::AUTOREVIEW_REVIEW_ALWAYS:
-          $auto_review[] = $package;
-          break;
-        case PhabricatorOwnersPackage::AUTOREVIEW_BLOCK:
-        case PhabricatorOwnersPackage::AUTOREVIEW_BLOCK_ALWAYS:
-          $auto_block[] = $package;
-          break;
-        case PhabricatorOwnersPackage::AUTOREVIEW_SUBSCRIBE:
-        case PhabricatorOwnersPackage::AUTOREVIEW_SUBSCRIBE_ALWAYS:
-          $auto_subscribe[] = $package;
-          break;
-        case PhabricatorOwnersPackage::AUTOREVIEW_NONE:
-        default:
-          break;
-      }
-    }
-
-    $owners_phid = id(new PhabricatorOwnersApplication())
-      ->getPHID();
-
-    $xactions = array();
-    if ($auto_subscribe) {
-      $xactions[] = $object->getApplicationTransactionTemplate()
-        ->setAuthorPHID($owners_phid)
-        ->setTransactionType(PhabricatorTransactions::TYPE_SUBSCRIBERS)
-        ->setNewValue(
-          array(
-            '+' => mpull($auto_subscribe, 'getPHID'),
-          ));
-    }
-
-    $specs = array(
-      array($auto_review, false),
-      array($auto_block, true),
-    );
-
-    foreach ($specs as $spec) {
-      list($reviewers, $blocking) = $spec;
-      if (!$reviewers) {
-        continue;
-      }
-
-      $phids = mpull($reviewers, 'getPHID');
-      $xaction = $this->newAutoReviewTransaction($object, $phids, $blocking);
-      if ($xaction) {
-        $xactions[] = $xaction;
-      }
-    }
-
-    return $xactions;
-  }
-
-  private function newAutoReviewTransaction(
-    PhabricatorLiskDAO $object,
-    array $phids,
-    $is_blocking) {
-
-    // TODO: This is substantially similar to DifferentialReviewersHeraldAction
-    // and both are needlessly complex. This logic should live in the normal
-    // transaction application pipeline. See T10967.
-
-    $reviewers = $object->getReviewers();
-    $reviewers = mpull($reviewers, null, 'getReviewerPHID');
-
-    if ($is_blocking) {
-      $new_status = DifferentialReviewerStatus::STATUS_BLOCKING;
-    } else {
-      $new_status = DifferentialReviewerStatus::STATUS_ADDED;
-    }
-
-    $new_strength = DifferentialReviewerStatus::getStatusStrength(
-      $new_status);
-
-    $current = array();
-    foreach ($phids as $phid) {
-      if (!isset($reviewers[$phid])) {
-        continue;
-      }
-
-      // If we're applying a stronger status (usually, upgrading a reviewer
-      // into a blocking reviewer), skip this check so we apply the change.
-      $old_strength = DifferentialReviewerStatus::getStatusStrength(
-        $reviewers[$phid]->getReviewerStatus());
-      if ($old_strength <= $new_strength) {
-        continue;
-      }
-
-      $current[] = $phid;
-    }
-
-    $phids = array_diff($phids, $current);
-
-    if (!$phids) {
-      return null;
-    }
-
-    $phids = array_fuse($phids);
-
-    $value = array();
-    foreach ($phids as $phid) {
-      if ($is_blocking) {
-        $value[] = 'blocking('.$phid.')';
-      } else {
-        $value[] = $phid;
-      }
-    }
-
-    $owners_phid = id(new PhabricatorOwnersApplication())
-      ->getPHID();
-
-    $reviewers_type = DifferentialRevisionReviewersTransaction::TRANSACTIONTYPE;
-
-    return $object->getApplicationTransactionTemplate()
-      ->setAuthorPHID($owners_phid)
-      ->setTransactionType($reviewers_type)
-      ->setNewValue(
-        array(
-          '+' => $value,
-        ));
-  }
-
   protected function buildHeraldAdapter(
     PhabricatorLiskDAO $object,
     array $xactions) {
@@ -1290,6 +1171,22 @@ final class DifferentialTransactionEditor
    * Update the table connecting revisions to DVCS local hashes, so we can
    * identify revisions by commit/tree hashes.
    */
+  /**
+   * Whether merge conflict detection is turned on for this revision's
+   * repository. A revision with no repository has no target branch to merge
+   * into.
+   *
+   * @phutil-external-symbol class RevisionMergeConflictWorker
+   */
+  private function shouldCheckMergeConflicts(DifferentialRevision $revision) {
+    $repository = $revision->getRepository();
+    if (!$repository) {
+      return false;
+    }
+
+    return RevisionMergeConflictWorker::isEnabledForRepository($repository);
+  }
+
   private function updateRevisionHashTable(
     DifferentialRevision $revision,
     DifferentialDiff $diff) {
@@ -1536,7 +1433,54 @@ final class DifferentialTransactionEditor
       }
     }
 
+    $this->queueMergeConflictChecks($object);
+
     return $xactions;
+  }
+
+  /**
+   * Queues merge conflict rechecks for whatever this edit changed.
+   *
+   * This runs here rather than in `applyFinalEffects` because that is still
+   * inside the open revision transaction, while `scheduleTask` writes to the
+   * worker database and is visible to taskmasters immediately. A taskmaster
+   * picking the task up before the revision commits would read the previous
+   * active diff, discard the task as stale and never re-queue it, leaving the
+   * revision on its pre-update verdict. Scheduling after the commit also keeps
+   * `setRunAllTasksInProcess` from running the merge itself while the revision
+   * is locked.
+   */
+  private function queueMergeConflictChecks(DifferentialRevision $revision) {
+    $diff_phid = $this->mergeCheckDiffPHID;
+    $stack_changed = $this->mergeCheckStackChanged;
+
+    if (!$diff_phid && !$stack_changed) {
+      return;
+    }
+
+    if (!$this->shouldCheckMergeConflicts($revision)) {
+      return;
+    }
+
+    $viewer = PhabricatorUser::getOmnipotentUser();
+
+    // A new diff pins this revision's own check to that diff, since we already
+    // know which one the edit attached, and fans out to everything above it.
+    if ($diff_phid) {
+      RevisionMergeConflictWorker::queueCheck(
+        $revision->getPHID(),
+        $diff_phid);
+
+      RevisionMergeConflictWorker::queueDescendantChecks(
+        $viewer,
+        array($revision->getPHID()));
+
+      return;
+    }
+
+    RevisionMergeConflictWorker::queueChecks(
+      $viewer,
+      array($revision->getPHID()));
   }
 
   private function loadCompletedBuildableStatus(

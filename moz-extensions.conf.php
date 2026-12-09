@@ -8,5 +8,7 @@ return array(
     'LandoLinkEventListener',
     'NewChangesLinkEventListener',
     'RiskAnalyzerEventListener',
+    'ReviewHelperEventListener',
+    'TestingPolicyEventListener',
   )
 );

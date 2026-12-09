@@ -5,7 +5,6 @@
  * @task  ui    UI Integration
  * @task  uri   URI Routing
  * @task  mail  Email integration
- * @task  fact  Fact Integration
  * @task  meta  Application Management
  */
 abstract class PhabricatorApplication
@@ -170,8 +169,11 @@ abstract class PhabricatorApplication
     return null;
   }
 
+  /**
+   * @param string|PhutilURI $path
+   */
   final public function getApplicationURI($path = '') {
-    return $this->getBaseURI().ltrim($path, '/');
+    return $this->getBaseURI().ltrim((string)$path, '/');
   }
 
   public function getIcon() {
@@ -205,22 +207,6 @@ abstract class PhabricatorApplication
       }
     }
 
-    $command_specs = $this->getMailCommandObjects();
-    if ($command_specs) {
-      foreach ($command_specs as $key => $spec) {
-        $object = $spec['object'];
-
-        $class = get_class($this);
-        $href = '/applications/mailcommands/'.$class.'/'.$key.'/';
-        $item = id(new PhabricatorActionView())
-          ->setName($spec['name'])
-          ->setHref($href)
-          ->addSigil('help-item')
-          ->setOpenInNewWindow(true);
-        $items[] = $item;
-      }
-    }
-
     if ($items) {
       $divider = id(new PhabricatorActionView())
         ->addSigil('help-item')
@@ -235,6 +221,11 @@ abstract class PhabricatorApplication
     return array();
   }
 
+  /**
+   * Get the Application Overview in raw Remarkup
+   *
+   * @return string|null
+   */
   public function getOverview() {
     return null;
   }
@@ -251,10 +242,6 @@ abstract class PhabricatorApplication
     return array();
   }
 
-  public function getMailCommandObjects() {
-    return array();
-  }
-
 
 /* -(  URI Routing  )-------------------------------------------------------- */
 
@@ -264,29 +251,6 @@ abstract class PhabricatorApplication
   }
 
   public function getResourceRoutes() {
-    return array();
-  }
-
-
-/* -(  Email Integration  )-------------------------------------------------- */
-
-
-  public function supportsEmailIntegration() {
-    return false;
-  }
-
-  final protected function getInboundEmailSupportLink() {
-    return PhabricatorEnv::getDoclink('Configuring Inbound Email');
-  }
-
-  public function getAppEmailBlurb() {
-    throw new PhutilMethodNotImplementedException();
-  }
-
-/* -(  Fact Integration  )--------------------------------------------------- */
-
-
-  public function getFactObjectsForAnalysis() {
     return array();
   }
 
@@ -318,7 +282,7 @@ abstract class PhabricatorApplication
    */
   public function buildMainMenuItems(
     PhabricatorUser $user,
-    PhabricatorController $controller = null) {
+    ?PhabricatorController $controller = null) {
     return array();
   }
 

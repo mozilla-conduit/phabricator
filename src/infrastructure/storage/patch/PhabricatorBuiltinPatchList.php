@@ -50,70 +50,154 @@ final class PhabricatorBuiltinPatchList extends PhabricatorSQLPatchList {
         'after' => array( /* First Patch */ ),
       ),
       'db.calendar' => array(),
-      'db.chatlog' => array(),
+      'db.chatlog' => array(
+        'dead' => true,
+      ),
       'db.conduit' => array(),
-      'db.countdown' => array(),
+      'db.countdown' => array(
+        'dead' => true,
+      ),
       'db.daemon' => array(),
       'db.differential' => array(),
       'db.draft' => array(),
-      'db.drydock' => array(),
+      'db.drydock' => array(
+        'dead' => true,
+      ),
       'db.feed' => array(),
-      'db.file' => array(),
+      'db.file' => array(
+        'retired' => array(
+          'file_imagemacro',
+          'macro_transaction',
+          'macro_transaction_comment',
+        ),
+      ),
       'db.flag' => array(),
       'db.harbormaster' => array(),
       'db.herald' => array(),
-      'db.maniphest' => array(),
+      'db.maniphest' => array(
+        'dead' => true,
+      ),
       'db.meta_data' => array(),
-      'db.metamta' => array(),
-      'db.oauth_server' => array(),
-      'db.owners' => array(),
+      'db.metamta' => array(
+        'retired' => array(
+          'metamta_applicationemail',
+          'metamta_applicationemailtransaction',
+          'metamta_receivedmail',
+        ),
+      ),
+      'db.oauth_server' => array(
+        'dead' => true,
+      ),
+      'db.owners' => array(
+        'dead' => true,
+      ),
       'db.pastebin' => array(
         'dead' => true,
       ),
-      'db.phame' => array(),
-      'db.phriction' => array(),
-      'db.project' => array(),
+      'db.phame' => array(
+        'dead' => true,
+      ),
+      'db.phriction' => array(
+        'dead' => true,
+      ),
+      'db.project' => array(
+        'retired' => array(
+          'project_column',
+          'project_columnposition',
+          'project_columntransaction',
+          'project_trigger',
+          'project_triggertransaction',
+          'project_triggerusage',
+        ),
+      ),
       'db.repository' => array(),
       'db.search' => array(),
-      'db.slowvote' => array(),
+      'db.slowvote' => array(
+        'dead' => true,
+      ),
       'db.timeline' => array(
         'dead' => true,
       ),
       'db.user' => array(),
       'db.worker' => array(),
-      'db.xhpast' => array(),
+      'db.xhpast' => array(
+        'dead' => true,
+      ),
       'db.xhpastview' => array(
         'dead' => true,
       ),
       'db.cache' => array(),
-      'db.fact' => array(),
-      'db.ponder' => array(),
-      'db.xhprof' => array(),
-      'db.pholio' => array(),
-      'db.conpherence' => array(),
+      'db.fact' => array(
+        'dead' => true,
+      ),
+      'db.ponder' => array(
+        'dead' => true,
+      ),
+      'db.xhprof' => array(
+        'dead' => true,
+      ),
+      'db.pholio' => array(
+        'dead' => true,
+      ),
+      'db.conpherence' => array(
+        'dead' => true,
+      ),
       'db.config' => array(),
-      'db.token' => array(),
-      'db.phlux' => array(),
-      'db.phortune' => array(),
-      'db.phrequent' => array(),
-      'db.diviner' => array(),
-      'db.auth' => array(),
-      'db.doorkeeper' => array(),
-      'db.legalpad' => array(),
+      'db.token' => array(
+        'dead' => true,
+      ),
+      'db.phlux' => array(
+        'dead' => true,
+      ),
+      'db.phortune' => array(
+        'dead' => true,
+      ),
+      'db.phrequent' => array(
+        'dead' => true,
+      ),
+      'db.diviner' => array(
+        'dead' => true,
+      ),
+      'db.auth' => array(
+        'retired' => array(
+          'auth_contactnumber',
+          'auth_contactnumbertransaction',
+        ),
+      ),
+      'db.doorkeeper' => array(
+        'dead' => true,
+      ),
+      'db.legalpad' => array(
+        'dead' => true,
+      ),
       'db.policy' => array(),
-      'db.nuance' => array(),
+      'db.nuance' => array(
+        'dead' => true,
+      ),
       'db.passphrase' => array(),
       'db.dashboard' => array(),
       'db.system' => array(),
-      'db.fund' => array(),
+      'db.fund' => array(
+        'dead' => true,
+      ),
       'db.almanac' => array(),
-      'db.multimeter' => array(),
+      'db.multimeter' => array(
+        'dead' => true,
+      ),
       'db.spaces' => array(),
-      'db.phurl' => array(),
-      'db.badges' => array(),
-      'db.packages' => array(),
+      'db.phurl' => array(
+        'dead' => true,
+      ),
+      'db.badges' => array(
+        'dead' => true,
+      ),
+      'db.packages' => array(
+        'dead' => true,
+      ),
       'db.application' => array(),
-      'db.paste' => array(),
+      'db.paste' => array(
+        'dead' => true,
+      ),
       '0000.legacy.sql' => array(
         'legacy' => 0,
       ),

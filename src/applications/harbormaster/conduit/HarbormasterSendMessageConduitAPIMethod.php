@@ -582,6 +582,42 @@ EOREMARKUP
     HarbormasterBuildTarget $build_target) {
     $viewer = $request->getViewer();
 
+    $build = $build_target->getBuild();
+
+    // Sending messages to a build target requires run capability on the
+    // build plan (CAN_VIEW for viewable-runnable plans, CAN_EDIT otherwise),
+    // to prevent unauthorized users from forging CI results. See T9614.
+    $plan = $build->getBuildPlan();
+    if (!$plan) {
+      throw new Exception(
+        pht(
+          'You can not send a message to this build target because the '.
+          'build plan could not be loaded.'));
+    }
+
+    if ($plan->isAutoplan()) {
+      // Autoplans lock edit to POLICY_NOONE so assertHasRunCapability would
+      // fail for everyone. Instead, restrict to the user who initiated the
+      // build (i.e. the arcanist user), preventing any other authenticated
+      // user from forging results for autoplan build targets.
+      $initiator_phid = $build->getInitiatorPHID();
+      if (!$initiator_phid) {
+        throw new PhabricatorPolicyException(
+          pht(
+            'You can not send a message to this build target. This autoplan '.
+            'build has no recorded initiator.'));
+      }
+      if ($viewer->getPHID() !== $initiator_phid) {
+        throw new PhabricatorPolicyException(
+          pht(
+            'You can not send a message to this build target. Only the '.
+            'user who initiated the build may report results for autoplan '.
+            'build targets.'));
+      }
+    } else {
+      $plan->assertHasRunCapability($viewer);
+    }
+
     $save = array();
 
     $lint_messages = $request->getValue('lint', array());
@@ -607,10 +643,6 @@ EOREMARKUP
       $object->save();
     }
     $build_target->saveTransaction();
-
-    // If the build has completely paused because all steps are blocked on
-    // waiting targets, this will resume it.
-    $build = $build_target->getBuild();
 
     PhabricatorWorker::scheduleTask(
       'HarbormasterBuildWorker',

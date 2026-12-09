@@ -46,6 +46,18 @@ final class DifferentialRevisionInlineTransaction
         break;
     }
 
+    // "suggestionText" is null when there is no suggestion, so it can not be
+    // confused with an empty suggestion, which deletes the commented lines.
+    $suggestion_text = $comment->getSuggestionText();
+    $has_suggestion = ($suggestion_text !== null);
+
+    // A removed comment has its content withheld (see
+    // "TransactionSearchConduitAPIMethod"), so withhold the suggestion text
+    // too. Whether it had a suggestion is still reported.
+    if ($comment->getIsDeleted()) {
+      $suggestion_text = null;
+    }
+
     return array(
       'diff' => array(
         'id' => (int)$diff->getID(),
@@ -54,8 +66,11 @@ final class DifferentialRevisionInlineTransaction
       'path' => $changeset->getDisplayFilename(),
       'line' => (int)$comment->getLineNumber(),
       'length' => (int)($comment->getLineLength() + 1),
+      'isNewFile' => (bool)$comment->getIsNewFile(),
       'replyToCommentPHID' => $comment->getReplyToCommentPHID(),
       'isDone' => $is_done,
+      'hasSuggestion' => $has_suggestion,
+      'suggestionText' => $suggestion_text,
     );
   }
 

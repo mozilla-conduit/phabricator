@@ -128,11 +128,12 @@ final class CelerityDarkModePostprocessor
       'sh-orangebackground'   => '#fbede1',
 
       // Shade Yellow
-      'sh-lightyellowborder'  => '#e9dbcd',
-      'sh-yellowborder'       => '#c9b8a8',
-      'sh-yellowicon'         => '#9b946e',
-      'sh-yellowtext'         => '#726f56',
-      'sh-yellowbackground'   => '#fdf3da',
+      'sh-lightyellowborder'      => '#e9dbcd',
+      'sh-yellowborder'           => '#c9b8a8',
+      'sh-yellowicon'             => '#9b946e',
+      'sh-yellowtext'             => '#fdf3da',
+      'sh-yellowbackground'       => '#726f56',
+      'sh-lightyellowbackground'  => '#575542',
 
       // Shade Green
       'sh-lightgreenborder'   => '#c6e6c7',
@@ -195,6 +196,7 @@ final class CelerityDarkModePostprocessor
       // Usually light yellow
       'gentle.highlight' => '#26c1c9',
       'gentle.highlight.border' => '#21a9b0',
+      'gentle.highlight.background' => '#3d3a24',
 
       'paste.content' => '#222222',
       'paste.border' => '#000000',

@@ -30,6 +30,40 @@ final class PhabricatorPolicyDataTestCase extends PhabricatorTestCase {
     $this->assertEqual(0, count($results));
   }
 
+  public function testProjectPolicyMembershipWhenPublic() {
+    // With public access, logged-out viewers reach the project membership
+    // check in `PhabricatorPolicyFilter` without a viewer PHID.
+    $env = PhabricatorEnv::beginScopedEnv();
+    $env->overrideEnvConfig('policy.allow-public', true);
+
+    // Other tests may have cached that logged-out viewers can't see Projects.
+    PhabricatorCaches::destroyRequestCache();
+
+    $author = $this->generateNewTestUser();
+
+    $proj_a = PhabricatorProject::initializeNewProject($author)
+      ->setName('A')
+      ->save();
+    $proj_b = PhabricatorProject::initializeNewProject($author)
+      ->setName('B')
+      ->save();
+
+    $proj_a->setViewPolicy($proj_b->getPHID())->save();
+    $proj_b->setViewPolicy(PhabricatorPolicies::POLICY_PUBLIC)->save();
+
+    $results = id(new PhabricatorProjectQuery())
+      ->setViewer(new PhabricatorUser())
+      ->withPHIDs(array($proj_a->getPHID(), $proj_b->getPHID()))
+      ->execute();
+
+    $this->assertEqual(
+      array($proj_b->getPHID()),
+      array_values(mpull($results, 'getPHID')),
+      pht(
+        'A logged-out viewer should see only the public project, not the '.
+        'project visible to members of the public project.'));
+  }
+
   public function testCustomPolicyRuleUser() {
     $user_a = $this->generateNewTestUser();
     $user_b = $this->generateNewTestUser();
@@ -46,20 +80,21 @@ final class PhabricatorPolicyDataTestCase extends PhabricatorTestCase {
         ))
       ->save();
 
-    $task = ManiphestTask::initializeNewTask($author);
-    $task->setViewPolicy($policy->getPHID());
-    $task->save();
+    $event = PhabricatorCalendarEvent::initializeNewCalendarEvent($author);
+    $event->setName(pht('Policy Test Event'));
+    $event->setViewPolicy($policy->getPHID());
+    $event->save();
 
     $can_a_view = PhabricatorPolicyFilter::hasCapability(
       $user_a,
-      $task,
+      $event,
       PhabricatorPolicyCapability::CAN_VIEW);
 
     $this->assertTrue($can_a_view);
 
     $can_b_view = PhabricatorPolicyFilter::hasCapability(
       $user_b,
-      $task,
+      $event,
       PhabricatorPolicyCapability::CAN_VIEW);
 
     $this->assertFalse($can_b_view);
@@ -82,20 +117,21 @@ final class PhabricatorPolicyDataTestCase extends PhabricatorTestCase {
         ))
       ->save();
 
-    $task = ManiphestTask::initializeNewTask($author);
-    $task->setViewPolicy($policy->getPHID());
-    $task->save();
+    $event = PhabricatorCalendarEvent::initializeNewCalendarEvent($author);
+    $event->setName(pht('Policy Test Event'));
+    $event->setViewPolicy($policy->getPHID());
+    $event->save();
 
     $can_a_view = PhabricatorPolicyFilter::hasCapability(
       $user_a,
-      $task,
+      $event,
       PhabricatorPolicyCapability::CAN_VIEW);
 
     $this->assertTrue($can_a_view);
 
     $can_b_view = PhabricatorPolicyFilter::hasCapability(
       $user_b,
-      $task,
+      $event,
       PhabricatorPolicyCapability::CAN_VIEW);
 
     $this->assertFalse($can_b_view);
@@ -116,15 +152,16 @@ final class PhabricatorPolicyDataTestCase extends PhabricatorTestCase {
         ))
       ->save();
 
-    $task = ManiphestTask::initializeNewTask($author);
-    $task->setViewPolicy($policy->getPHID());
-    $task->save();
+    $event = PhabricatorCalendarEvent::initializeNewCalendarEvent($author);
+    $event->setName(pht('Policy Test Event'));
+    $event->setViewPolicy($policy->getPHID());
+    $event->save();
 
     $time_a = PhabricatorTime::pushTime(934354800, 'UTC');
 
       $can_a_view = PhabricatorPolicyFilter::hasCapability(
         $user_a,
-        $task,
+        $event,
         PhabricatorPolicyCapability::CAN_VIEW);
       $this->assertTrue($can_a_view);
 
@@ -135,96 +172,66 @@ final class PhabricatorPolicyDataTestCase extends PhabricatorTestCase {
 
       $can_a_view = PhabricatorPolicyFilter::hasCapability(
         $user_a,
-        $task,
+        $event,
         PhabricatorPolicyCapability::CAN_VIEW);
       $this->assertFalse($can_a_view);
 
     unset($time_b);
   }
 
-  public function testObjectPolicyRuleTaskAuthor() {
+  public function testObjectPolicyRuleEventHost() {
     $author = $this->generateNewTestUser();
     $viewer = $this->generateNewTestUser();
 
-    $rule = new ManiphestTaskAuthorPolicyRule();
+    $rule = new PhabricatorCalendarEventHostPolicyRule();
 
-    $task = ManiphestTask::initializeNewTask($author);
-    $task->setViewPolicy($rule->getObjectPolicyFullKey());
-    $task->save();
+    $event = PhabricatorCalendarEvent::initializeNewCalendarEvent($author);
+    $event->setName(pht('Policy Test Event'));
+    $event->setViewPolicy($rule->getObjectPolicyFullKey());
+    $event->save();
 
     $this->assertTrue(
       PhabricatorPolicyFilter::hasCapability(
         $author,
-        $task,
+        $event,
         PhabricatorPolicyCapability::CAN_VIEW));
 
     $this->assertFalse(
       PhabricatorPolicyFilter::hasCapability(
         $viewer,
-        $task,
-        PhabricatorPolicyCapability::CAN_VIEW));
-  }
-
-  public function testObjectPolicyRuleThreadMembers() {
-    $author = $this->generateNewTestUser();
-    $viewer = $this->generateNewTestUser();
-
-    $rule = new ConpherenceThreadMembersPolicyRule();
-
-    $thread = ConpherenceThread::initializeNewRoom($author);
-    $thread->setViewPolicy($rule->getObjectPolicyFullKey());
-    $thread->save();
-
-    $this->assertFalse(
-      PhabricatorPolicyFilter::hasCapability(
-        $author,
-        $thread,
-        PhabricatorPolicyCapability::CAN_VIEW));
-
-    $this->assertFalse(
-      PhabricatorPolicyFilter::hasCapability(
-        $viewer,
-        $thread,
-        PhabricatorPolicyCapability::CAN_VIEW));
-
-    $participant = id(new ConpherenceParticipant())
-      ->setParticipantPHID($viewer->getPHID())
-      ->setConpherencePHID($thread->getPHID());
-
-    $thread->attachParticipants(array($viewer->getPHID() => $participant));
-
-    $this->assertTrue(
-      PhabricatorPolicyFilter::hasCapability(
-        $viewer,
-        $thread,
+        $event,
         PhabricatorPolicyCapability::CAN_VIEW));
   }
 
   public function testObjectPolicyRuleSubscribers() {
     $author = $this->generateNewTestUser();
 
+    // The host of an event can always view it, so someone else hosts it.
+    $host = $this->generateNewTestUser();
+
     $rule = new PhabricatorSubscriptionsSubscribersPolicyRule();
 
-    $task = ManiphestTask::initializeNewTask($author);
-    $task->setViewPolicy($rule->getObjectPolicyFullKey());
-    $task->save();
+    $event = PhabricatorCalendarEvent::initializeNewCalendarEvent($host);
+    $event->setName(pht('Policy Test Event'));
+    $event->setViewPolicy($rule->getObjectPolicyFullKey());
+    $event->save();
 
     $this->assertFalse(
       PhabricatorPolicyFilter::hasCapability(
         $author,
-        $task,
+        $event,
         PhabricatorPolicyCapability::CAN_VIEW));
 
     id(new PhabricatorSubscriptionsEditor())
       ->setActor($author)
-      ->setObject($task)
+      ->setObject($event)
       ->subscribeExplicit(array($author->getPHID()))
       ->save();
 
     $this->assertTrue(
       PhabricatorPolicyFilter::hasCapability(
         $author,
-        $task,
+        $event,
         PhabricatorPolicyCapability::CAN_VIEW));
   }
 

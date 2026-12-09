@@ -30,22 +30,42 @@ jobs:
       - setup_local_docker
       - checkout
       - run:
-          name: Install invoke
-          command: |
-            sudo apt-get update && \
-            sudo apt-get install -y python3-pip && \
-            pip install invoke
-      - run:
           name: Create version.json
           command: |
-            invoke version > version.json && \
+            jq -n \
+            --arg sha "${CIRCLE_SHA1:-}" \
+            --arg src_user "${CIRCLE_PROJECT_USERNAME:-mozilla-conduit}" \
+            --arg src_repo "${CIRCLE_PROJECT_REPONAME:-phabricator}" \
+            --arg build "${CIRCLE_BUILD_URL:-}" \
+            '{
+            moz_phabricator_commit: (if $sha == "" then null else $sha end),
+            moz_phabricator_version: (if $sha == "" then null else $sha end),
+            moz_phabricator_source: ("https://github.com/\($src_user)/\($src_repo)"),
+            build: (if $build == "" then null else $build end)
+            }' > version.json
+      - run:
+          name: Copy version.json to artifacts
+          command: |
             mkdir /tmp/artifacts && \
             cp version.json /tmp/artifacts/version.json
-      - run: invoke build
-      - run: invoke buildtest
-      - run: invoke test
-      - run: docker inspect $(invoke imageid)
-      - run: invoke imageid | tee /tmp/artifacts/docker-image-shasum256.txt
+      - run:
+          name: Set image name
+          # `DOCKERHUB_REPO` is not exposed to builds from forked pull requests,
+          # so fall back to a local-only name to keep the build working there.
+          command: |
+            echo "export IMAGE_NAME=\"${DOCKERHUB_REPO:-mozilla/phabricator}\"" >> "$BASH_ENV"
+      - run:
+          name: Build Docker image
+          command: docker build --pull -t "$IMAGE_NAME" --target production .
+      - run:
+          name: Build tools image
+          command: docker compose build tools
+      - run:
+          name: Inspect Docker image ID
+          command: docker inspect "$(docker inspect -f '{{.Id}}' "$IMAGE_NAME")"
+      - run:
+          name: Copy imageid to artifacts
+          command: docker inspect -f '{{.Id}}' "$IMAGE_NAME" | tee /tmp/artifacts/docker-image-shasum256.txt
       - store_artifacts:
           path: /tmp/artifacts
       - run:
@@ -53,14 +73,14 @@ jobs:
           command: |
             [[ -n "$DOCKERHUB_REPO" && -n "$DOCKER_USER" && -n "$DOCKER_PASS" ]] || exit 0
             echo "${DOCKER_PASS}" | docker login -u="${DOCKER_USER}" --password-stdin
-            docker tag "$DOCKERHUB_REPO" "$DOCKERHUB_REPO:$CIRCLE_SHA1"
+            docker tag "$IMAGE_NAME" "$DOCKERHUB_REPO:$CIRCLE_SHA1"
             docker push "$DOCKERHUB_REPO:$CIRCLE_SHA1"
             if [[ "$CIRCLE_BRANCH" == "master" ]]; then
               docker push "$DOCKERHUB_REPO:latest"
             else
               # Replace forward slashes with hyphens in branch name for Docker tag
               SAFE_BRANCH_NAME=$(echo "$CIRCLE_BRANCH" | tr '/' '-')
-              docker tag "$DOCKERHUB_REPO" "$DOCKERHUB_REPO:$SAFE_BRANCH_NAME"
+              docker tag "$IMAGE_NAME" "$DOCKERHUB_REPO:$SAFE_BRANCH_NAME"
               docker push "$DOCKERHUB_REPO:$SAFE_BRANCH_NAME"
             fi
 

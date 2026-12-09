@@ -310,8 +310,7 @@ final class PhabricatorExtraConfigSetupCheck extends PhabricatorSetupCheck {
       'homepage customization. See T11533 for more details.');
 
     $elastic_reason = pht(
-      'Elasticsearch is now configured with "%s".',
-      'cluster.search');
+      'Elasticsearch is no longer supported.');
 
     $mailers_reason = pht(
       'Inbound and outbound mail is now configured with "cluster.mailers".');
@@ -323,6 +322,11 @@ final class PhabricatorExtraConfigSetupCheck extends PhabricatorSetupCheck {
 
     $phd_reason = pht(
       'Use "bin/phd debug ..." to get a detailed daemon execution log.');
+
+    $maniphest_reason = pht('Maniphest has been removed.');
+
+    $asana_reason = pht(
+      'The Asana integration has been removed.');
 
     $ancient_config += array(
       'phid.external-loaders' =>
@@ -543,6 +547,29 @@ final class PhabricatorExtraConfigSetupCheck extends PhabricatorSetupCheck {
 
       'phd.trace' => $phd_reason,
       'phd.verbose' => $phd_reason,
+
+      'debug.sample-rate' => pht(
+        'Multimeter, which collected these samples, has been removed.'),
+      'debug.profile-rate' => pht(
+        'XHProf, which collected these profiles, has been removed.'),
+      'phurl.short-uri' => pht(
+        'Phurl, which served these short URIs, has been removed.'),
+      'darkconsole.enabled' => pht('DarkConsole has been removed.'),
+      'darkconsole.always-on' => pht('DarkConsole has been removed.'),
+      'owners.fields' => pht('Owners has been removed.'),
+      'owners.custom-field-definitions' => pht('Owners has been removed.'),
+      'notification.servers' => pht(
+        'Aphlict, the notification server, has been removed.'),
+      'maniphest.custom-field-definitions' => $maniphest_reason,
+      'maniphest.fields' => $maniphest_reason,
+      'maniphest.statuses' => $maniphest_reason,
+      'maniphest.default-priority' => $maniphest_reason,
+      'maniphest.points' => $maniphest_reason,
+      'maniphest.subtypes' => $maniphest_reason,
+      'maniphest.priorities' => $maniphest_reason,
+
+      'asana.workspace-id' => $asana_reason,
+      'asana.project-ids' => $asana_reason,
     );
 
     return $ancient_config;

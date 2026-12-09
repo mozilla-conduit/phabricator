@@ -94,10 +94,6 @@ final class PhabricatorHarbormasterApplication extends PhabricatorApplication {
         'lint/' => array(
           '(?P<id>\d+)/' => 'HarbormasterLintMessagesController',
         ),
-        'hook/' => array(
-          'circleci/' => 'HarbormasterCircleCIHookController',
-          'buildkite/' => 'HarbormasterBuildkiteHookController',
-        ),
         'log/' => array(
           'view/(?P<id>\d+)/(?:\$(?P<lines>\d+(?:-\d+)?))?'
             => 'HarbormasterBuildLogViewController',

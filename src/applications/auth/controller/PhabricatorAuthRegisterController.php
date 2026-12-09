@@ -18,7 +18,7 @@ final class PhabricatorAuthRegisterController
     $invite = $this->loadInvite();
 
     $is_setup = false;
-    if (strlen($account_key)) {
+    if (phutil_nonempty_string($account_key)) {
       $result = $this->loadAccountForRegistrationOrLinking($account_key);
       list($account, $provider, $response) = $result;
       $is_default = false;
@@ -85,24 +85,6 @@ final class PhabricatorAuthRegisterController
           'The email address associated with this external account ("%s") is '.
           'not a valid email address and can not be used to register an '.
           'account. Choose a different, valid address.',
-          phutil_tag('strong', array(), $default_email));
-        $default_email = null;
-      }
-    }
-
-    if ($default_email !== null) {
-      // We should bypass policy here because e.g. limiting an application use
-      // to a subset of users should not allow the others to overwrite
-      // configured application emails.
-      $application_email = id(new PhabricatorMetaMTAApplicationEmailQuery())
-        ->setViewer(PhabricatorUser::getOmnipotentUser())
-        ->withAddresses(array($default_email))
-        ->executeOne();
-      if ($application_email) {
-        $errors[] = pht(
-          'The email address associated with this account ("%s") is '.
-          'already in use by an application and can not be used to '.
-          'register a new account. Choose a different, valid address.',
           phutil_tag('strong', array(), $default_email));
         $default_email = null;
       }
@@ -244,9 +226,9 @@ final class PhabricatorAuthRegisterController
 
     $require_real_name = PhabricatorEnv::getEnvConfig('user.require-real-name');
 
-    $e_username = strlen($value_username) ? null : true;
+    $e_username = phutil_nonempty_string($value_username) ? null : true;
     $e_realname = $require_real_name ? true : null;
-    $e_email = strlen($value_email) ? null : true;
+    $e_email = phutil_nonempty_string($value_email) ? null : true;
     $e_password = true;
     $e_captcha = true;
 

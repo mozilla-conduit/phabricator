@@ -110,12 +110,6 @@ abstract class PhabricatorTestCase extends PhutilTestCase {
       'phabricator.application-settings',
       array());
 
-    // We can't stub this service right now, and it's not generally useful
-    // to publish notifications about test execution.
-    $this->env->overrideEnvConfig(
-      'notification.servers',
-      array());
-
     $this->env->overrideEnvConfig(
       'phabricator.base-uri',
       'http://phabricator.example.com');
@@ -128,10 +122,6 @@ abstract class PhabricatorTestCase extends PhutilTestCase {
     $this->env->overrideEnvConfig('phabricator.silent', false);
 
     $this->env->overrideEnvConfig('cluster.read-only', false);
-
-    $this->env->overrideEnvConfig(
-      'maniphest.custom-field-definitions',
-      array());
   }
 
   protected function didRunTests() {
@@ -157,6 +147,11 @@ abstract class PhabricatorTestCase extends PhutilTestCase {
 
   protected function willRunOneTest($test) {
     $config = $this->getComputedConfiguration();
+
+    // Start every test with an empty request cache, as the daemons do between
+    // tasks. Otherwise values cached by earlier tests, like the list of Spaces
+    // in a storage fixture that has since been rolled back, leak into this one.
+    PhabricatorCaches::destroyRequestCache();
 
     if ($config[self::PHABRICATOR_TESTCONFIG_BUILD_STORAGE_FIXTURES]) {
       LiskDAO::beginIsolateAllLiskEffectsToTransactions();
@@ -217,6 +212,103 @@ abstract class PhabricatorTestCase extends PhutilTestCase {
     return $user;
   }
 
+  /**
+   * Saves a diff parsed from a raw unified diff. Without one, the diff adds a
+   * file named "fruit".
+   */
+  protected function generateNewTestDiff(
+    PhabricatorUser $author,
+    $raw_diff = null) {
+
+    if ($raw_diff === null) {
+      $raw_diff = <<<EODIFF
+diff --git a/fruit b/fruit
+new file mode 100644
+index 0000000..1c0f49d
+--- /dev/null
++++ b/fruit
+@@ -0,0 +1 @@
++apple
+EODIFF;
+    }
+
+    $changes = id(new ArcanistDiffParser())->parseDiff($raw_diff);
+
+    return DifferentialDiff::newFromRawChanges($author, $changes)
+      ->setLintStatus(DifferentialLintStatus::LINT_AUTO_SKIP)
+      ->setUnitStatus(DifferentialUnitStatus::UNIT_AUTO_SKIP)
+      ->attachRevision(null)
+      ->save();
+  }
+
+  /**
+   * Creates a revision through `differential.revision.edit`. Pass a diff to
+   * use instead of the default one, and any transactions to apply on top of
+   * the update, title and test plan.
+   */
+  protected function generateNewTestRevision(
+    PhabricatorUser $author,
+    ?DifferentialDiff $diff = null,
+    array $xactions = array()) {
+
+    if (!$diff) {
+      $diff = $this->generateNewTestDiff($author);
+    }
+
+    $xactions = array_merge(
+      array(
+        array(
+          'type' => 'update',
+          'value' => $diff->getPHID(),
+        ),
+        array(
+          'type' => 'title',
+          'value' => pht('Fruit'),
+        ),
+        array(
+          'type' => 'testPlan',
+          'value' => pht('Ate it.'),
+        ),
+      ),
+      $xactions);
+
+    $result = id(new ConduitCall(
+      'differential.revision.edit',
+      array(
+        'transactions' => $xactions,
+      )))
+      ->setUser($author)
+      ->execute();
+
+    return $this->loadTestRevision($author, $result['object']['phid']);
+  }
+
+  /**
+   * Applies transactions to a revision through `differential.revision.edit`
+   * and returns the Conduit result.
+   */
+  protected function editTestRevision(
+    PhabricatorUser $actor,
+    DifferentialRevision $revision,
+    array $xactions) {
+
+    return id(new ConduitCall(
+      'differential.revision.edit',
+      array(
+        'objectIdentifier' => $revision->getPHID(),
+        'transactions' => $xactions,
+      )))
+      ->setUser($actor)
+      ->execute();
+  }
+
+  protected function loadTestRevision(PhabricatorUser $viewer, $phid) {
+    return id(new DifferentialRevisionQuery())
+      ->setViewer($viewer)
+      ->withPHIDs(array($phid))
+      ->executeOne();
+  }
+
 
   /**
    * Throws unless tests are currently executing. This method can be used to
@@ -246,6 +338,64 @@ abstract class PhabricatorTestCase extends PhutilTestCase {
   protected function newContentSource() {
     return PhabricatorContentSource::newForSource(
       PhabricatorUnitTestContentSource::SOURCECONST);
+  }
+
+  /**
+   * Asserts that a callable throws, and that the exception explains why.
+   * `assertException` only checks the class, which says nothing about an
+   * `Exception` thrown for several different reasons.
+   */
+  final protected function assertExceptionMessage(
+    $expected_exception_class,
+    $expect_substring,
+    $callable) {
+
+    try {
+      $callable();
+    } catch (Exception $ex) {
+      if (!($ex instanceof $expected_exception_class)) {
+        throw $ex;
+      }
+
+      $this->assertTrue(
+        strpos($ex->getMessage(), $expect_substring) !== false,
+        pht(
+          'The exception should explain the problem with "%s": %s',
+          $expect_substring,
+          $ex->getMessage()));
+
+      return;
+    }
+
+    $this->assertFailure(
+      pht(
+        'Expected a "%s" mentioning "%s".',
+        $expected_exception_class,
+        $expect_substring));
+  }
+
+  /**
+   * Asserts that a callable raises no deprecation warnings, and returns its
+   * result. `PhutilErrorHandler` only logs deprecations, so tests pass anyway.
+   */
+  final protected function assertNoDeprecations($callable, $message) {
+    $deprecations = array();
+    set_error_handler(
+      function ($errno, $errstr, $errfile, $errline) use (&$deprecations) {
+        $deprecations[] = pht('%s at [%s:%d]', $errstr, $errfile, $errline);
+        return true;
+      },
+      E_DEPRECATED);
+
+    try {
+      $result = $callable();
+    } finally {
+      restore_error_handler();
+    }
+
+    $this->assertEqual(array(), $deprecations, $message);
+
+    return $result;
   }
 
 }

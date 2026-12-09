@@ -88,18 +88,6 @@ abstract class PhabricatorAuthFactor extends Phobject {
     return null;
   }
 
-  /**
-   * Is this a factor which depends on the user's contact number?
-   *
-   * If a user has a "contact number" factor configured, they can not modify
-   * or switch their primary contact number.
-   *
-   * @return bool True if this factor should lock contact numbers.
-   */
-  public function isContactNumberFactor() {
-    return false;
-  }
-
   abstract public function getEnrollDescription(
     PhabricatorAuthFactorProvider $provider,
     PhabricatorUser $user);
@@ -413,8 +401,8 @@ abstract class PhabricatorAuthFactor extends Phobject {
     $sync_type = PhabricatorAuthMFASyncTemporaryTokenType::TOKENTYPE;
     $sync_token = null;
 
-    $sync_key = $request->getStr($this->getMFASyncTokenFormKey());
-    if (strlen($sync_key)) {
+    $sync_key = $request->getStr($this->getMFASyncTokenFormKey(), '');
+    if ($sync_key !== '') {
       $sync_key_digest = PhabricatorHash::digestWithNamedKey(
         $sync_key,
         PhabricatorAuthMFASyncTemporaryTokenType::DIGEST_KEY);

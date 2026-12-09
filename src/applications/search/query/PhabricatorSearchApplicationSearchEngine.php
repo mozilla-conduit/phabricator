@@ -178,7 +178,6 @@ final class PhabricatorSearchApplicationSearchEngine
     return array(
       'all' => pht('All Documents'),
       'open' => pht('Open Documents'),
-      'open-tasks' => pht('Open Tasks'),
     );
   }
 
@@ -191,17 +190,13 @@ final class PhabricatorSearchApplicationSearchEngine
         return $query;
       case 'open':
         return $query->setParameter('statuses', array('open'));
-      case 'open-tasks':
-        return $query
-          ->setParameter('statuses', array('open'))
-          ->setParameter('types', array(ManiphestTaskPHIDType::TYPECONST));
     }
 
     return parent::buildSavedQueryFromBuiltin($query_key);
   }
 
   public static function getIndexableDocumentTypes(
-    PhabricatorUser $viewer = null) {
+    ?PhabricatorUser $viewer = null) {
 
     // TODO: This is inelegant and not very efficient, but gets us reasonable
     // results. It would be nice to do this more elegantly.

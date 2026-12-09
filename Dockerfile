@@ -1,4 +1,4 @@
-FROM php:7.4.19-fpm-alpine AS base
+FROM php:8.4.28-fpm-alpine3.23 AS base
 
 LABEL maintainer="dkl@mozilla.com"
 
@@ -29,17 +29,23 @@ RUN apk --no-cache --update add \
     make \
     mariadb-client \
     ncurses \
-    oniguruma-dev \
     patch \
     procps \
     py3-pip \
     py3-pygments \
     python3-dev
 
-# Build PHP extensions
+# MariaDB client >= 11.4 verifies server TLS certificates by default, and the
+# self-signed certificate MySQL generates fails that check, which breaks
+# `bin/storage shell` and `bin/storage dump`. Turn off only the verification;
+# the connection still uses TLS when the server offers it (bug 2088629).
+RUN printf '[client-mariadb]\nssl-verify-server-cert=OFF\n' \
+        > /etc/my.cnf.d/phabricator-client.cnf
+
+# Build PHP extensions. `zip` comes with PHP's source, so only APCu needs PECL,
+# and pecl.php.net sometimes answers with an HTTP 500, so retry it.
 RUN apk --no-cache add --virtual build-dependencies \
         $PHPIZE_DEPS \
-        curl-dev \
         freetype-dev \
         libjpeg-turbo-dev \
         libpng-dev \
@@ -49,16 +55,15 @@ RUN apk --no-cache add --virtual build-dependencies \
         --with-freetype \
         --with-jpeg \
     && docker-php-ext-install -j "$(nproc)" \
-        curl \
         gd \
-        iconv \
-        mbstring \
         mysqli \
         pcntl \
-    && pecl install apcu-5.1.17 \
+        zip \
+    && for try in 1 2 3; do \
+        pecl install apcu-5.1.27 && break; \
+        [ "$try" -lt 3 ] && sleep 10 || exit 1; \
+    done \
     && docker-php-ext-enable apcu \
-    && pecl install zip-1.15.5 \
-    && docker-php-ext-enable zip \
     && apk del build-dependencies
 
 RUN wget -O /usr/local/bin/dumb-init https://github.com/Yelp/dumb-init/releases/download/v1.2.1/dumb-init_1.2.1_amd64 \
@@ -75,7 +80,16 @@ RUN { \
 RUN { \
         echo 'always_populate_raw_post_data=-1'; \
         echo 'post_max_size="32M"'; \
+        echo 'session.upload_progress.enabled = Off'; \
     } | tee /usr/local/etc/php/conf.d/phabricator.ini
+
+# Disable session upload progress for all PHPs, including the distro-shipped
+# one (despite it not being used), to counter CVE-2026-109619.
+RUN sed -i \
+  's/^;session.upload_progress.enabled.*/session.upload_progress.enabled = Off/' \
+  /etc/php*/php.ini \
+  /usr/local/etc/php/php.ini-production \
+  /usr/local/etc/php/php.ini-development
 
 # add a non-privileged user for installing and running the application
 RUN addgroup -g 10001 app \
@@ -102,7 +116,9 @@ RUN git clone https://github.com/mozilla-conduit/arcanist -b stable arcanist \
 # Install Python dependencies
 COPY --chown=app requirements.txt ./
 USER root
-RUN pip install --require-hashes -r requirements.txt
+# Alpine's Python is marked as externally managed, so pip refuses to install
+# into it without `--break-system-packages`. Nothing else in the image uses pip.
+RUN pip install --break-system-packages --require-hashes -r requirements.txt
 
 # Use ft as an alias of fetch.
 RUN git config --system --add "alias.ft" "fetch"
@@ -125,11 +141,11 @@ RUN \
     echo custom/moz-extensions > /app/phabricator/conf/local/ENVIRONMENT
 COPY moz-extensions.conf.php /app/phabricator/conf/custom/
 
-COPY --chown=app entrypoint.sh LICENSE update_version_json.py wait-for-mysql.php ./
+COPY --chown=app assert-git.sh assert-php.sh entrypoint.sh LICENSE update_version_json.py wait-for-mysql.php ./
 COPY --chown=app nginx/ nginx/
 
 # Update version.json
-RUN chmod +x /app/update_version_json.py /app/entrypoint.sh /app/wait-for-mysql.php \
+RUN chmod +x /app/assert-git.sh /app/assert-php.sh /app/update_version_json.py /app/entrypoint.sh /app/wait-for-mysql.php \
     && /app/update_version_json.py
 
 RUN { \
@@ -141,6 +157,72 @@ RUN { \
 RUN curl -fsSL https://raw.githubusercontent.com/marco-c/risk-analysis-addon/${RISK_ANALYSIS_VERSION}/risk_analysis.js \
     >> /app/phabricator/webroot/rsrc/js/MozillaRiskAnalysis.js
 
+FROM base AS development
+
+USER root
+# pecl.php.net sometimes answers with an HTTP 500, so retry.
+RUN apk add --no-cache $PHPIZE_DEPS linux-headers \
+    && for try in 1 2 3; do \
+        pecl install xdebug-3.4.5 && break; \
+        [ "$try" -lt 3 ] && sleep 10 || exit 1; \
+    done \
+    && docker-php-ext-enable xdebug
+
+RUN { \
+        echo '[xdebug]'; \
+        echo 'xdebug.mode=debug'; \
+        echo 'xdebug.start_with_request=yes'; \
+        echo 'xdebug.client_host=172.17.0.1'; \
+        echo 'xdebug.log="/tmp/xdebug.log"'; \
+        echo ''; \
+    } | tee /usr/local/etc/php/conf.d/xdebug.ini
+
+USER app
+
+RUN /app/assert-git.sh
+
+FROM base AS test
+
+USER root
+RUN apk --update --no-cache add \
+    bash \
+    g++ \
+    git \
+    make \
+    nodejs \
+    npm
+
+# Used by the `jshint` linters in `.arclint`.
+RUN npm install --global jshint@2.13.6
+
+USER app
+
+# Used by `just phpstan`. `COMPOSER_VENDOR_DIR` points at Phabricator's own
+# dependencies, so unset it to keep PHPStan out of them.
+RUN mkdir /app/phpstan \
+    && env -u COMPOSER_VENDOR_DIR composer require \
+        --working-dir=/app/phpstan --no-interaction --no-progress \
+        phpstan/phpstan:2.2.16
+
+# The `phutil-library` linter analyzes arcanist too, and writes its symbol
+# cache into `arcanist/src`. The `tools` Compose service runs as the host user,
+# so build the cache here and let any user update it.
+RUN php arcanist/support/lib/rebuild-map.php arcanist/src \
+    && chmod a+w arcanist/src arcanist/src/.phutil_module_cache
+
+# `arc unit` only runs inside a working copy, but needs none of its history.
+RUN git init --quiet /app
+
+COPY --chown=app .arcunit .arcunit
+COPY --chown=app test-arcconfig .arcconfig
+COPY --chown=app moz-extensions moz-extensions
+RUN chmod +x /app/moz-extensions/bin/*
+
+RUN /app/assert-git.sh && /app/assert-php.sh
+
+# Keep this stage last: builds without a `--target`, such as the
+# mozilla/deploy-actions build that pushes to GAR, use the final stage.
+# The Compose services pin `target: test` so they don't depend on this order.
 FROM base AS production
 
 USER root
@@ -164,40 +246,4 @@ COPY --chown=app version.json* ./
 COPY --chown=app moz-extensions moz-extensions
 RUN chmod +x /app/moz-extensions/bin/*
 
-FROM base AS development
-
-USER root
-RUN apk add --no-cache $PHPIZE_DEPS \
-    && pecl install xdebug-3.1.1 \
-    && docker-php-ext-enable xdebug
-
-RUN { \
-        echo '[xdebug]'; \
-        echo 'zend_extension=xdebug'; \
-        echo 'xdebug.mode=debug'; \
-        echo 'xdebug.start_with_request=yes'; \
-        echo 'xdebug.remote_handler=dbgp'; \
-        echo 'xdebug.client_host=172.17.0.1'; \
-        echo 'xdebug.remote_connect_back=true'; \
-        echo 'xdebug.log="/tmp/xdebug.log"'; \
-        echo 'xdebug.remote_host=172.17.0.1'; \
-        echo ''; \
-    } | tee /usr/local/etc/php/conf.d/xdebug.ini
-
-USER app
-
-FROM base AS test
-
-USER root
-RUN apk --update --no-cache add \
-    bash \
-    g++ \
-    git \
-    make
-
-USER app
-COPY --chown=app .git .git
-COPY --chown=app .arcunit .arcunit
-COPY --chown=app test-arcconfig .arcconfig
-COPY --chown=app moz-extensions moz-extensions
-RUN chmod +x /app/moz-extensions/bin/*
+RUN /app/assert-git.sh

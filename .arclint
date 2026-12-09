@@ -41,7 +41,6 @@
     "json": {
       "type": "json",
       "include": [
-        "(^src/docs/book/.*\\.book$)",
         "(^support/lint/jshintrc$)",
         "(^\\.arcconfig$)",
         "(^\\.arclint$)",
@@ -54,6 +53,10 @@
     "nolint": {
       "type": "nolint"
     },
+    "php": {
+      "type": "php",
+      "include": "(^moz-extensions/.*\\.php$)"
+    },
     "phutil-library": {
       "type": "phutil-library",
       "include": "(\\.php$)"
@@ -64,7 +67,9 @@
     "text": {
       "type": "text",
       "exclude": [
-        "(^src/(.*/)?__tests__/[^/]+/.*\\.(txt|json|expect))"
+        "(^src/(.*/)?__tests__/[^/]+/.*\\.(txt|json|expect))",
+        "(^resources/sql/quickstart\\.sql$)",
+        "(^phpstan-baseline\\.neon$)"
       ]
     },
     "text-without-length": {
@@ -79,6 +84,7 @@
     "xhpast": {
       "type": "xhpast",
       "include": "(\\.php$)",
+      "exclude": "(^moz-extensions/)",
       "standard": "phutil.xhpast",
       "xhpast.php-version": "5.5"
     }

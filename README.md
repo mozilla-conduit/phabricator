@@ -47,18 +47,30 @@ http://phabricator.test/auth/login/password:self/
 
 ## PHP Development:
 
-Install Python dependencies:
+Development commands are in the `justfile` and run in Docker, so you only need
+[`just`](https://github.com/casey/just) and `docker` on the host. Run `just` to
+list them. The most common ones are:
 
-`$ pip install -r requirements.txt`
+ * `just build`: build the image the other commands run in. Rerun it after
+   changing the `Dockerfile`.
+ * `just test`: run the Phabricator and moz-extensions tests. Pass paths, like
+   `just test moz-extensions/src/email`, to run only the tests under them.
+ * `just lint`: lint the changes since `origin/master`. Pass paths, or
+   `--everything`, to lint more. Only errors fail; much of the upstream code
+   predates some of the warnings.
+ * `just format`: apply the linters' automatic fixes.
+ * `just phpstan`: find references to classes, functions and methods that do
+   not exist, which is what breaks when code is deleted. Errors from before it
+   was added are in `phpstan-baseline.neon`; run `just phpstan-baseline` to
+   accept the current errors, such as after deleting code that had some.
+ * `just liberate`: rebuild the class maps after adding, removing or renaming
+   classes. `arc liberate` can not parse moz-extensions, so its map is built by
+   `MozExtensionsLibraryMapBuilder` instead.
+ * `just celerity`: rebuild the Celerity map after changing CSS or JS.
+ * `just build-production`: build the production Docker image.
 
-After adding, renaming, or moving classes, run `arc liberate` to rebuild the
-class map:
-
-`$ invoke liberate`
-
-To test changes in code:
-
-`$ invoke test`
+These run against your checkout through the `tools` Compose service, so there is
+no need to rebuild the image after changing code.
 
 ### Attaching your debugger
 

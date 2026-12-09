@@ -172,7 +172,7 @@ final class PhabricatorRepositoryPullEngine
     $this->donePull();
   }
 
-  private function abortPull($message, Exception $ex = null) {
+  private function abortPull($message, ?Exception $ex = null) {
     $code_error = PhabricatorRepositoryStatusMessage::CODE_ERROR;
     $this->updateRepositoryInitStatus($code_error, $message);
     if ($ex) {
@@ -238,7 +238,7 @@ final class PhabricatorRepositoryPullEngine
     $identifier = $repository->getPHID();
 
     $instance = PhabricatorEnv::getEnvConfig('cluster.instance');
-    if (strlen($instance)) {
+    if (phutil_nonempty_string($instance)) {
       $identifier = "{$identifier}:{$instance}";
     }
 
@@ -270,7 +270,7 @@ final class PhabricatorRepositoryPullEngine
     // Check if repository fetching should use --shallow-exclude.
     $config = PhabricatorEnv::getEnvConfig('diffusion.shallow-repos');
     $callsign = $repository->getCallsign();
-    if (array_key_exists($callsign, $config)) {
+    if ($config && array_key_exists($callsign, $config)) {
       $cutoff = $config[$callsign];
       $repository->execLocalCommand(
         'config --local --add "alias.ft" "fetch --shallow-since=%s"', $cutoff);

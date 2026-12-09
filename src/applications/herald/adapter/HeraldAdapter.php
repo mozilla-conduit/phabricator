@@ -29,7 +29,6 @@ abstract class HeraldAdapter extends Phobject {
 
   private $contentSource;
   private $isNewObject;
-  private $applicationEmail;
   private $appliedTransactions = array();
   private $queuedTransactions = array();
   private $emailPHIDs = array();
@@ -108,20 +107,6 @@ abstract class HeraldAdapter extends Phobject {
   public function setIsNewObject($new) {
     $this->isNewObject = (bool)$new;
     return $this;
-  }
-
-  public function supportsApplicationEmail() {
-    return false;
-  }
-
-  public function setApplicationEmail(
-    PhabricatorMetaMTAApplicationEmail $email) {
-    $this->applicationEmail = $email;
-    return $this;
-  }
-
-  public function getApplicationEmail() {
-    return $this->applicationEmail;
   }
 
   public function getPHID() {
@@ -478,14 +463,14 @@ abstract class HeraldAdapter extends Phobject {
             pht('Expected condition value to be an array.'));
         }
         $condition_value = array_fuse($condition_value);
-        return isset($condition_value[$field_value]);
+        return $field_value !== null && isset($condition_value[$field_value]);
       case self::CONDITION_IS_NOT_ANY:
         if (!is_array($condition_value)) {
           throw new HeraldInvalidConditionException(
             pht('Expected condition value to be an array.'));
         }
         $condition_value = array_fuse($condition_value);
-        return !isset($condition_value[$field_value]);
+        return $field_value === null || !isset($condition_value[$field_value]);
       case self::CONDITION_INCLUDE_ALL:
         if (!is_array($field_value)) {
           throw new HeraldInvalidConditionException(

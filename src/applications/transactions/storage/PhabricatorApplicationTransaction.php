@@ -353,15 +353,6 @@ abstract class PhabricatorApplicationTransaction
         $record = PhabricatorEdgeChangeRecord::newFromTransaction($this);
         $phids[] = $record->getChangedPHIDs();
         break;
-      case PhabricatorTransactions::TYPE_COLUMNS:
-        foreach ($new as $move) {
-          $phids[] = array(
-            $move['columnPHID'],
-            $move['boardPHID'],
-          );
-          $phids[] = $move['fromColumnPHIDs'];
-        }
-        break;
       case PhabricatorTransactions::TYPE_EDIT_POLICY:
       case PhabricatorTransactions::TYPE_VIEW_POLICY:
       case PhabricatorTransactions::TYPE_JOIN_POLICY:
@@ -385,7 +376,7 @@ abstract class PhabricatorApplicationTransaction
         break;
     }
 
-    if ($this->getComment()) {
+    if ($this->getComment() && $this->getComment()->getAuthorPHID()) {
       $phids[] = array($this->getComment()->getAuthorPHID());
     }
 
@@ -509,8 +500,6 @@ abstract class PhabricatorApplicationTransaction
         return 'fa-trophy';
       case PhabricatorTransactions::TYPE_SPACE:
         return 'fa-th-large';
-      case PhabricatorTransactions::TYPE_COLUMNS:
-        return 'fa-columns';
       case PhabricatorTransactions::TYPE_MFA:
         return 'fa-vcard';
     }
@@ -536,7 +525,7 @@ abstract class PhabricatorApplicationTransaction
 
   public function getColor() {
     switch ($this->getTransactionType()) {
-      case PhabricatorTransactions::TYPE_COMMENT;
+      case PhabricatorTransactions::TYPE_COMMENT:
         $comment = $this->getComment();
         if ($comment && $comment->getIsRemoved()) {
           return 'black';
@@ -550,7 +539,7 @@ abstract class PhabricatorApplicationTransaction
             return 'sky';
         }
         break;
-      case PhabricatorTransactions::TYPE_MFA;
+      case PhabricatorTransactions::TYPE_MFA:
         return 'pink';
     }
     return null;
@@ -685,14 +674,10 @@ abstract class PhabricatorApplicationTransaction
           return $field->shouldHideInApplicationTransactions($this);
         }
         break;
-      case PhabricatorTransactions::TYPE_COLUMNS:
-        return !$this->getInterestingMoves($this->getNewValue());
       case PhabricatorTransactions::TYPE_EDGE:
         $edge_type = $this->getMetadataValue('edge:type');
         switch ($edge_type) {
           case PhabricatorObjectMentionsObjectEdgeType::EDGECONST:
-          case ManiphestTaskHasDuplicateTaskEdgeType::EDGECONST:
-          case ManiphestTaskIsDuplicateOfTaskEdgeType::EDGECONST:
           case PhabricatorMutedEdgeType::EDGECONST:
           case PhabricatorMutedByEdgeType::EDGECONST:
             return true;
@@ -740,8 +725,6 @@ abstract class PhabricatorApplicationTransaction
           case PhabricatorObjectMentionedByObjectEdgeType::EDGECONST:
           case DifferentialRevisionDependsOnRevisionEdgeType::EDGECONST:
           case DifferentialRevisionDependedOnByRevisionEdgeType::EDGECONST:
-          case ManiphestTaskHasCommitEdgeType::EDGECONST:
-          case DiffusionCommitHasTaskEdgeType::EDGECONST:
           case DiffusionCommitHasRevisionEdgeType::EDGECONST:
           case DifferentialRevisionHasCommitEdgeType::EDGECONST:
             return true;
@@ -808,8 +791,6 @@ abstract class PhabricatorApplicationTransaction
           case PhabricatorObjectMentionedByObjectEdgeType::EDGECONST:
           case DifferentialRevisionDependsOnRevisionEdgeType::EDGECONST:
           case DifferentialRevisionDependedOnByRevisionEdgeType::EDGECONST:
-          case ManiphestTaskHasCommitEdgeType::EDGECONST:
-          case DiffusionCommitHasTaskEdgeType::EDGECONST:
           case DiffusionCommitHasRevisionEdgeType::EDGECONST:
           case DifferentialRevisionHasCommitEdgeType::EDGECONST:
             return true;
@@ -925,10 +906,6 @@ abstract class PhabricatorApplicationTransaction
         return pht('This object is already in that space.');
       case PhabricatorTransactions::TYPE_EDGE:
         return pht('Edges already exist; transaction has no effect.');
-      case PhabricatorTransactions::TYPE_COLUMNS:
-        return pht(
-          'You have not moved this object to any columns it is not '.
-          'already in.');
       case PhabricatorTransactions::TYPE_MFA:
         return pht(
           'You can not sign a transaction group that has no other '.
@@ -1267,47 +1244,6 @@ abstract class PhabricatorApplicationTransaction
         }
         break;
 
-      case PhabricatorTransactions::TYPE_COLUMNS:
-        $moves = $this->getInterestingMoves($new);
-        if (count($moves) == 1) {
-          $move = head($moves);
-          $from_columns = $move['fromColumnPHIDs'];
-          $to_column = $move['columnPHID'];
-          $board_phid = $move['boardPHID'];
-          if (count($from_columns) == 1) {
-            return pht(
-              '%s moved this task from %s to %s on the %s board.',
-              $this->renderHandleLink($author_phid),
-              $this->renderHandleLink(head($from_columns)),
-              $this->renderHandleLink($to_column),
-              $this->renderHandleLink($board_phid));
-          } else {
-            return pht(
-              '%s moved this task to %s on the %s board.',
-              $this->renderHandleLink($author_phid),
-              $this->renderHandleLink($to_column),
-              $this->renderHandleLink($board_phid));
-          }
-        } else {
-          $fragments = array();
-          foreach ($moves as $move) {
-            $to_column = $move['columnPHID'];
-            $board_phid = $move['boardPHID'];
-            $fragments[] = pht(
-              '%s (%s)',
-              $this->renderHandleLink($board_phid),
-              $this->renderHandleLink($to_column));
-          }
-
-          return pht(
-            '%s moved this task on %s board(s): %s.',
-            $this->renderHandleLink($author_phid),
-            phutil_count($moves),
-            phutil_implode_html(', ', $fragments));
-        }
-        break;
-
-
       case PhabricatorTransactions::TYPE_MFA:
         return pht(
           '%s signed these changes with MFA.',
@@ -1398,7 +1334,16 @@ abstract class PhabricatorApplicationTransaction
         $type = $this->getMetadata('edge:type');
         $type = head($type);
 
-        $type_obj = PhabricatorEdgeType::getByConstant($type);
+        try {
+          $type_obj = PhabricatorEdgeType::getByConstant($type);
+        } catch (Exception $ex) {
+          // Recover from feed stories about edge types whose classes were
+          // removed along with their application.
+          return pht(
+            '%s edited an edge of %s.',
+            $this->renderHandleLink($author_phid),
+            $this->renderHandleLink($object_phid));
+        }
 
         if ($add && $rem) {
           return $type_obj->getFeedEditString(
@@ -1438,47 +1383,6 @@ abstract class PhabricatorApplicationTransaction
             $this->renderHandleLink($author_phid),
             $this->renderHandleLink($object_phid));
         }
-
-      case PhabricatorTransactions::TYPE_COLUMNS:
-        $moves = $this->getInterestingMoves($new);
-        if (count($moves) == 1) {
-          $move = head($moves);
-          $from_columns = $move['fromColumnPHIDs'];
-          $to_column = $move['columnPHID'];
-          $board_phid = $move['boardPHID'];
-          if (count($from_columns) == 1) {
-            return pht(
-              '%s moved %s from %s to %s on the %s board.',
-              $this->renderHandleLink($author_phid),
-              $this->renderHandleLink($object_phid),
-              $this->renderHandleLink(head($from_columns)),
-              $this->renderHandleLink($to_column),
-              $this->renderHandleLink($board_phid));
-          } else {
-            return pht(
-              '%s moved %s to %s on the %s board.',
-              $this->renderHandleLink($author_phid),
-              $this->renderHandleLink($object_phid),
-              $this->renderHandleLink($to_column),
-              $this->renderHandleLink($board_phid));
-          }
-        } else {
-          $fragments = array();
-          foreach ($moves as $move) {
-            $fragments[] = pht(
-              '%s (%s)',
-              $this->renderHandleLink($board_phid),
-              $this->renderHandleLink($to_column));
-          }
-
-          return pht(
-            '%s moved %s on %s board(s): %s.',
-            $this->renderHandleLink($author_phid),
-            $this->renderHandleLink($object_phid),
-            phutil_count($moves),
-            phutil_implode_html(', ', $fragments));
-        }
-        break;
 
       case PhabricatorTransactions::TYPE_MFA:
         return null;
@@ -1765,43 +1669,6 @@ abstract class PhabricatorApplicationTransaction
     return null;
   }
 
-  public function renderAsTextForDoorkeeper(
-    DoorkeeperFeedStoryPublisher $publisher,
-    PhabricatorFeedStory $story,
-    array $xactions) {
-
-    $text = array();
-    $body = array();
-
-    foreach ($xactions as $xaction) {
-      $xaction_body = $xaction->getBodyForMail();
-      if ($xaction_body !== null) {
-        $body[] = $xaction_body;
-      }
-
-      if ($xaction->shouldHideForMail($xactions)) {
-        continue;
-      }
-
-      $old_target = $xaction->getRenderingTarget();
-      $new_target = self::TARGET_TEXT;
-      $xaction->setRenderingTarget($new_target);
-
-      if ($publisher->getRenderWithImpliedContext()) {
-        $text[] = $xaction->getTitle();
-      } else {
-        $text[] = $xaction->getTitleForFeed();
-      }
-
-      $xaction->setRenderingTarget($old_target);
-    }
-
-    $text = implode("\n", $text);
-    $body = implode("\n\n", $body);
-
-    return rtrim($text."\n\n".$body);
-  }
-
   /**
    * Test if this transaction is just a user subscribing or unsubscribing
    * themselves.
@@ -1839,18 +1706,6 @@ abstract class PhabricatorApplicationTransaction
     return ($author_type == $application_type);
   }
 
-
-  private function getInterestingMoves(array $moves) {
-    // Remove moves which only shift the position of a task within a column.
-    foreach ($moves as $key => $move) {
-      $from_phids = array_fuse($move['fromColumnPHIDs']);
-      if (isset($from_phids[$move['columnPHID']])) {
-        unset($moves[$key]);
-      }
-    }
-
-    return $moves;
-  }
 
   private function getInterestingInlineStateChangeCounts() {
     // See PHI995. Newer inline state transactions have additional details
