@@ -44,6 +44,16 @@ final class ReviewHelperHoldRequestWorker extends PhabricatorWorker {
       return;
     }
 
+    // `requestReview` lets new private revisions through, so check again here
+    // in case the revision was made private or secure after it was held.
+    if (!ReviewHelperDraftHold::canRequestReview($revision)) {
+      ReviewHelperDraftHold::publishHeldRevision(
+        $revision,
+        ReviewHelperReleaseHoldTransaction::REASON_SERVICE_ERROR,
+        pht('The revision is no longer eligible for AI review.'));
+      return;
+    }
+
     $author = id(new PhabricatorPeopleQuery())
       ->setViewer($omnipotent_viewer)
       ->withPHIDs(array($revision->getAuthorPHID()))

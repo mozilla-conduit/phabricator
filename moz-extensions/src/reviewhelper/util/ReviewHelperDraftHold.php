@@ -133,6 +133,24 @@ final class ReviewHelperDraftHold extends Phobject {
   }
 
   /**
+   * Whether a held revision may still be sent to Review Helper, since its
+   * view policy or tags may have changed after it was held.
+   */
+  public static function canRequestReview(
+    DifferentialRevision $revision): bool {
+
+    if (!self::isPublic($revision)) {
+      return false;
+    }
+
+    if (self::isSecureAfterEdit($revision, array())) {
+      return false;
+    }
+
+    return ReviewHelperService::isEligibleForReview($revision);
+  }
+
+  /**
    * Whether the revision will still be tagged `#secure-revision` once an
    * edit's `$xactions` are saved. Secure revisions are never held. Tag changes
    * are saved after the rest of the edit, so this reads them from the edit.

@@ -217,6 +217,38 @@ final class ReviewHelperHoldWorkerTestCase
       pht('The hold should record that Review Helper failed.'));
   }
 
+  public function testRevisionMadePrivateAfterTheHoldIsNotSent() {
+    $env = $this->configureHold();
+    $revision = $this->holdRevision(
+      $this->newDraftRevision($this->generateNewTestUser()));
+    $revision->setViewPolicy(PhabricatorPolicies::POLICY_NOONE)->save();
+
+    id(new ReviewHelperHoldRequestWorker(
+      array('revisionPHID' => $revision->getPHID())))
+      ->executeTask();
+    $revision = $this->reloadRevision($revision);
+
+    $this->assertPublished(
+      $revision,
+      pht(
+        'A held revision made private should be published rather than sent '.
+        'to Review Helper.'));
+
+    $release = id(new DifferentialTransactionQuery())
+      ->setViewer(PhabricatorUser::getOmnipotentUser())
+      ->withObjectPHIDs(array($revision->getPHID()))
+      ->withTransactionTypes(
+        array(ReviewHelperReleaseHoldTransaction::TRANSACTIONTYPE))
+      ->executeOne();
+    $this->assertEqual(
+      pht('The revision is no longer eligible for AI review.'),
+      $release->getMetadataValue(
+        ReviewHelperReleaseHoldTransaction::METADATA_ERROR),
+      pht(
+        'The release should say the revision is no longer eligible, not that '.
+        'the request failed.'));
+  }
+
   public function testFailedReviewPublishesRevision() {
     $env = $this->configureHold();
     $revision = $this->holdRevision(
