@@ -67,12 +67,17 @@ final class DifferentialCreateInlineConduitAPIMethod
         }
       }
     } else if ($did) {
-      // Given only a diff, find the parent revision.
-      $diff = id(new DifferentialDiff())->load($did);
+      // Given only a diff, find the parent revision. Load it as the caller,
+      // so they can only comment on revisions they can see.
+      $diff = id(new DifferentialDiffQuery())
+        ->setViewer($request->getUser())
+        ->withIDs(array($did))
+        ->withHasRevision(true)
+        ->executeOne();
       if (!$diff) {
         throw new ConduitException('ERR-BAD-DIFF');
       }
-      $rid = $diff->getRevisionID();
+      $revision = $diff->getRevision();
     } else {
       // Given neither, bail.
       throw new ConduitException('ERR-NEED-DIFF');
@@ -96,7 +101,7 @@ final class DifferentialCreateInlineConduitAPIMethod
     }
 
     $inline = id(new DifferentialInlineComment())
-      ->setRevisionID($rid)
+      ->setRevision($revision)
       ->setChangesetID($cid)
       ->setAuthorPHID($request->getUser()->getPHID())
       ->setContent($request->getValue('content'))

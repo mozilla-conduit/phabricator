@@ -597,6 +597,87 @@ EODIFF
     $this->assertEqual(false, $fields['isDone']);
   }
 
+  public function testCreateInlineChecksRevisionAccess() {
+    $author = $this->generateNewTestUser();
+    $stranger = $this->generateNewTestUser();
+    $revision = $this->newRevision($author);
+    $revision->setViewPolicy($author->getPHID())->save();
+    $diff = $revision->loadActiveDiff();
+    $orphan = $this->generateNewTestDiff($author);
+
+    // Each case is a caller, the revision or diff they name, and the error
+    // they get. A hidden revision named by ID raises the usual policy error.
+    $cases = array(
+      array(
+        $stranger,
+        array('diffID' => $diff->getID()),
+        'ERR-BAD-DIFF',
+      ),
+      array(
+        $stranger,
+        array('revisionID' => $revision->getID()),
+        'PhabricatorPolicyException',
+      ),
+      array(
+        $author,
+        array('diffID' => $orphan->getID()),
+        'ERR-BAD-DIFF',
+      ),
+    );
+    foreach ($cases as $case) {
+      list($viewer, $target, $error) = $case;
+      $caught = null;
+      try {
+        $this->createInline($viewer, $target);
+      } catch (Exception $ex) {
+        $caught = $ex;
+      }
+      $this->assertTrue($caught instanceof Exception, $error);
+      if ($caught instanceof ConduitException) {
+        $this->assertEqual($error, $caught->getMessage());
+      } else {
+        $this->assertEqual($error, get_class($caught));
+      }
+    }
+    $this->assertEqual(array(), $this->loadDrafts($revision));
+
+    // Someone who can see the revision can still comment by diff ID.
+    $result = $this->createInline($author, array(
+      'diffID' => $diff->getID(),
+    ));
+    $drafts = $this->loadDrafts($revision);
+    $this->assertEqual(1, count($drafts));
+    $this->assertEqual((int)$result['id'], (int)head($drafts)->getID());
+    $this->assertEqual((int)$diff->getID(), (int)$result['diffID']);
+  }
+
+  /**
+   * Save an inline draft with "differential.createinline".
+   */
+  private function createInline(PhabricatorUser $viewer, array $params) {
+    $params += array(
+      'filePath' => 'fruit',
+      'isNewFile' => true,
+      'lineNumber' => 2,
+      'content' => 'Is this spelled right?',
+    );
+
+    return id(new ConduitCall('differential.createinline', $params))
+      ->setUser($viewer)
+      ->execute();
+  }
+
+  /**
+   * Load every unsubmitted inline on a revision, regardless of who wrote it.
+   */
+  private function loadDrafts(DifferentialRevision $revision) {
+    return id(new DifferentialDiffInlineCommentQuery())
+      ->setViewer(PhabricatorUser::getOmnipotentUser())
+      ->withRevisionPHIDs(array($revision->getPHID()))
+      ->withHasTransaction(false)
+      ->execute();
+  }
+
   /**
    * Publish an inline comment as a reviewer and return its PHID.
    */
