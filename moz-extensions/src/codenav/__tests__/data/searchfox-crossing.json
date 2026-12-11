@@ -1,0 +1,73 @@
+{
+ "normal": {
+  "Definitions (nsINode::GetParentElementCrossingShadowRoot)": [
+   {
+    "path": "dom/base/nsINode.cpp",
+    "lines": [
+     {
+      "lno": 3998,
+      "bounds": [
+       18,
+       52
+      ],
+      "line": "Element* nsINode::GetParentElementCrossingShadowRoot() const {",
+      "context": "",
+      "contextsym": "",
+      "peekRange": "3998-3998"
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ],
+  "Declarations (nsINode::GetParentElementCrossingShadowRoot)": [
+   {
+    "path": "dom/base/nsINode.h",
+    "lines": [
+     {
+      "lno": 1543,
+      "bounds": [
+       23,
+       57
+      ],
+      "line": "mozilla::dom::Element* GetParentElementCrossingShadowRoot() const;",
+      "context": "nsINode",
+      "contextsym": "T_nsINode",
+      "peekRange": "1539-1543"
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ],
+  "Uses (nsINode::GetParentElementCrossingShadowRoot)": [
+   {
+    "path": "dom/svg/SVGContentUtils.cpp",
+    "lines": [
+     {
+      "lno": 61,
+      "bounds": [
+       33,
+       67
+      ],
+      "line": "Element* ancestor = aSVGElement->GetParentElementCrossingShadowRoot();",
+      "context": "mozilla::SVGContentUtils::GetOuterSVGElement",
+      "contextsym": "_ZN7mozilla15SVGContentUtils18GetOuterSVGElementEPNS_3dom10SVGElementE"
+     },
+     {
+      "lno": 66,
+      "bounds": [
+       20,
+       54
+      ],
+      "line": "ancestor = element->GetParentElementCrossingShadowRoot();",
+      "context": "mozilla::SVGContentUtils::GetOuterSVGElement",
+      "contextsym": "_ZN7mozilla15SVGContentUtils18GetOuterSVGElementEPNS_3dom10SVGElementE"
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ]
+ },
+ "*title*": "id:GetParentElementCrossingShadowRoot",
+ "*timedout*": false,
+ "*limits*": []
+}
