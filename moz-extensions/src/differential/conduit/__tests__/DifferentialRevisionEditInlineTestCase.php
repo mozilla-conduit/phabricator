@@ -708,6 +708,133 @@ EODIFF
     }
   }
 
+  public function testCreateInlineSavesSuggestionDrafts() {
+    $author = $this->generateNewTestUser();
+    $reviewer = $this->generateNewTestUser();
+    $revision = $this->newRevision($author);
+    $target = array(
+      'revisionID' => $revision->getID(),
+      'lineLength' => 1,
+    );
+
+    // Each case is a suggestion to send, the comment, and the suggestion
+    // stored. A missing trailing newline is added.
+    $cases = array(
+      'replace' => array(
+        "ban\xC3\xA4na \xF0\x9F\x8D\x8C\ncherry",
+        'Is this spelled right?',
+        "ban\xC3\xA4na \xF0\x9F\x8D\x8C\ncherry\n",
+      ),
+      'delete' => array('', 'Remove both lines.', ''),
+      'text only' => array(null, 'Just a note.', null),
+    );
+
+    $expect = array();
+    foreach ($cases as $label => $case) {
+      list($suggestion, $content, $stored) = $case;
+      $params = $target + array('content' => $content);
+      if ($suggestion !== null) {
+        $params['suggestionText'] = $suggestion;
+      }
+
+      $result = $this->createInline($reviewer, $params);
+      $this->assertEqual(true, $result['isDraft'], $label);
+      $this->assertEqual($stored, $result['suggestionText'], $label);
+      $expect[$content] = $stored;
+
+      // Reopen the draft the way the browser's inline editor does. It can
+      // offer "Suggest Edit", shows the stored suggestion, and sees no
+      // unsaved changes.
+      $inline = id(new DifferentialDiffInlineCommentQuery())
+        ->setViewer($reviewer)
+        ->withIDs(array($result['id']))
+        ->needInlineContext(true)
+        ->executeOne()
+        ->newInlineCommentObject();
+      $this->assertTrue((bool)$inline->getInlineContext(), $label);
+      $active = $this->normalizeContentState($inline->getContentState());
+      $committed = $this->normalizeContentState(
+        $inline->getCommittedContentState());
+      $this->assertEqual($active, $committed, $label);
+      $this->assertEqual($stored !== null, $active['hasSuggestion'], $label);
+      $this->assertEqual((string)$stored, $active['suggestionText'], $label);
+    }
+
+    // Like a draft saved in the browser, the revision shows that the
+    // reviewer has a draft.
+    foreach (array($author, $reviewer) as $viewer) {
+      $loaded = id(new DifferentialRevisionQuery())
+        ->setViewer($viewer)
+        ->withIDs(array($revision->getID()))
+        ->needDrafts(true)
+        ->executeOne();
+      $this->assertEqual(
+        ($viewer === $reviewer),
+        $loaded->getHasDraft($viewer));
+    }
+
+    id(new ConduitCall('differential.createcomment', array(
+      'revision_id' => $revision->getID(),
+      'message' => 'Reviewed.',
+      'action' => 'comment',
+      'attach_inlines' => true,
+    )))
+      ->setUser($reviewer)
+      ->execute();
+
+    // Submitting publishes the drafts together, as saved.
+    $published = array();
+    foreach ($this->loadInlines($author, $revision) as $inline) {
+      $fields = $inline['fields'];
+      $this->assertEqual($reviewer->getPHID(), $inline['authorPHID']);
+      $this->assertEqual(2, $fields['length']);
+      $this->assertEqual(
+        $fields['suggestionText'] !== null,
+        $fields['hasSuggestion']);
+      $content = $inline['comments'][0]['content']['raw'];
+      $published[$content] = $fields['suggestionText'];
+    }
+    ksort($expect);
+    ksort($published);
+    $this->assertEqual($expect, $published);
+  }
+
+  public function testCreateInlineRejectsInvalidSuggestion() {
+    $author = $this->generateNewTestUser();
+    $reviewer = $this->generateNewTestUser();
+    $revision = $this->newRevision($author);
+
+    $cases = array(
+      'not a string' => array('Comment.', array('banana')),
+      'nothing to say' => array('', ''),
+    );
+    foreach ($cases as $label => $case) {
+      list($content, $suggestion) = $case;
+      $caught = null;
+      try {
+        $this->createInline($reviewer, array(
+          'revisionID' => $revision->getID(),
+          'content' => $content,
+          'suggestionText' => $suggestion,
+        ));
+      } catch (ConduitException $ex) {
+        $caught = $ex;
+      }
+      $this->assertTrue($caught instanceof ConduitException, $label);
+      $this->assertEqual('ERR-BAD-CONTENT', $caught->getMessage(), $label);
+    }
+
+    $this->assertEqual(array(), $this->loadDrafts($revision));
+  }
+
+  private function normalizeContentState(
+    PhabricatorInlineCommentContentState $state) {
+
+    return id(new PhabricatorDiffInlineCommentContentState())
+      ->readStorageMap($state->newStorageMap())
+      ->newStorageMap();
+  }
+
   private function loadInlinesByID(PhabricatorUser $viewer, array $ids) {
     return id(new DifferentialDiffInlineCommentQuery())
       ->setViewer($viewer)
