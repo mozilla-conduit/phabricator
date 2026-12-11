@@ -5,6 +5,7 @@ return array(
     'moz-extensions' => '/app/moz-extensions/src/',
   ),
   'events.listeners' => array(
+    'CodeNavEventListener',
     'LandoLinkEventListener',
     'NewChangesLinkEventListener',
     'RiskAnalyzerEventListener',

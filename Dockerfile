@@ -1,3 +1,15 @@
+# The code navigation analyzer (moz-extensions/tools/codenav-analyzer), a
+# static binary that daemons run to analyze uploaded diffs. Its tests run as
+# part of the build.
+FROM rust:1.99.1-alpine3.23 AS codenav-analyzer
+RUN apk --no-cache add g++ git musl-dev
+WORKDIR /build
+COPY moz-extensions/tools/codenav-analyzer/ ./
+RUN ./fetch-grammars.sh \
+    && cargo build --release --locked \
+    && cargo test --release --locked \
+    && strip target/release/codenav-analyzer
+
 FROM php:8.4.28-fpm-alpine3.23 AS base
 
 LABEL maintainer="dkl@mozilla.com"
@@ -15,6 +27,9 @@ ENV REPOSITORY_LOCAL_PATH=/repo
 ENV TMPDIR=/tmp
 
 USER root
+
+COPY --from=codenav-analyzer /build/target/release/codenav-analyzer \
+  /usr/local/bin/
 
 # Runtime dependencies
 RUN apk --no-cache --update add \
