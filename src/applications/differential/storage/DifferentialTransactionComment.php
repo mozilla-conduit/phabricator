@@ -67,6 +67,19 @@ final class DifferentialTransactionComment
     return $config;
   }
 
+  public function getPolicy($capability) {
+    // An inline comment without a transaction is an unsubmitted draft. Only
+    // its author may see it, through hasAutomaticCapability(), until they
+    // submit it. Decide this here rather than from the stored policy, which
+    // is "public" for drafts saved before this rule existed.
+    if ($capability == PhabricatorPolicyCapability::CAN_VIEW &&
+        !$this->getTransactionPHID()) {
+      return PhabricatorPolicies::POLICY_NOONE;
+    }
+
+    return parent::getPolicy($capability);
+  }
+
   public function shouldUseMarkupCache($field) {
     // Only cache submitted comments.
     return ($this->getTransactionPHID() != null);

@@ -651,6 +651,70 @@ EODIFF
     $this->assertEqual((int)$diff->getID(), (int)$result['diffID']);
   }
 
+  public function testDraftInlinesArePrivateUntilSubmitted() {
+    $author = $this->generateNewTestUser();
+    $reviewer = $this->generateNewTestUser();
+    $other = $this->generateNewTestUser();
+    $revision = $this->newRevision($author);
+    $target = array('revisionID' => $revision->getID());
+
+    $draft = $this->createInline($reviewer, $target);
+    $other_draft = $this->createInline($other, $target);
+
+    // Drafts are stored with a "public" view policy, so this also covers
+    // drafts saved before drafts were made private.
+    $storage = id(new DifferentialTransactionComment())->load($draft['id']);
+    $this->assertEqual(
+      PhabricatorPolicies::POLICY_PUBLIC,
+      $storage->getViewPolicy());
+
+    // Only the reviewer can load their draft, even by ID.
+    foreach (array($author, $other, $reviewer) as $viewer) {
+      $found = $this->loadInlinesByID($viewer, array($draft['id']));
+      $this->assertEqual(($viewer === $reviewer) ? 1 : 0, count($found));
+    }
+
+    // The revision page shows the reviewer their draft.
+    $page_inlines = id(new DifferentialDiffInlineCommentQuery())
+      ->setViewer($reviewer)
+      ->withRevisionPHIDs(array($revision->getPHID()))
+      ->withPublishableComments(true)
+      ->withPublishedComments(true)
+      ->execute();
+    $this->assertEqual(
+      array((int)$draft['id']),
+      array_values(array_map('intval', mpull($page_inlines, 'getID'))));
+
+    id(new ConduitCall('differential.createcomment', array(
+      'revision_id' => $revision->getID(),
+      'message' => 'Reviewed.',
+      'action' => 'comment',
+      'attach_inlines' => true,
+    )))
+      ->setUser($reviewer)
+      ->execute();
+
+    // Submitting shares the reviewer's draft with everyone.
+    foreach (array($author, $other, $reviewer) as $viewer) {
+      $found = $this->loadInlinesByID($viewer, array($draft['id']));
+      $this->assertEqual(1, count($found));
+    }
+    $this->assertEqual(1, count($this->loadInlines($author, $revision)));
+
+    // The other reviewer's draft stays private.
+    foreach (array($author, $reviewer, $other) as $viewer) {
+      $found = $this->loadInlinesByID($viewer, array($other_draft['id']));
+      $this->assertEqual(($viewer === $other) ? 1 : 0, count($found));
+    }
+  }
+
+  private function loadInlinesByID(PhabricatorUser $viewer, array $ids) {
+    return id(new DifferentialDiffInlineCommentQuery())
+      ->setViewer($viewer)
+      ->withIDs($ids)
+      ->execute();
+  }
+
   /**
    * Save an inline draft with "differential.createinline".
    */
