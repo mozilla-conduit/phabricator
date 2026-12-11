@@ -8,7 +8,13 @@ final class DifferentialCreateInlineConduitAPIMethod
   }
 
   public function getMethodDescription() {
-    return pht('Add an inline comment to a Differential revision.');
+    return pht(
+      'Save an inline comment on a Differential revision as a draft. Only '.
+      'you can see it until you submit your review, in the web UI or with '.
+      '"differential.createcomment" and "attach_inlines". Pass '.
+      '"suggestionText" to suggest replacing the commented lines, or an '.
+      'empty "suggestionText" with "content" explaining why to suggest '.
+      'deleting them.');
   }
 
   protected function defineParamTypes() {
@@ -20,6 +26,7 @@ final class DifferentialCreateInlineConduitAPIMethod
       'lineNumber' => 'required int',
       'lineLength' => 'optional int',
       'content'    => 'required string',
+      'suggestionText' => 'optional string',
     );
   }
 
@@ -40,7 +47,7 @@ final class DifferentialCreateInlineConduitAPIMethod
       'ERR-BAD-FILE'     => pht(
         "Requested file doesn't exist in this revision."),
       'ERR-BAD-CONTENT' => pht(
-        'The content is not valid.'),
+        'The content or suggestion text is not valid.'),
     );
   }
 
@@ -102,12 +109,14 @@ final class DifferentialCreateInlineConduitAPIMethod
       throw new ConduitException('ERR-BAD-FILE');
     }
 
+    $viewer = $request->getUser();
+
     // Check the content the way differential.revision.edit does. An inline
     // with no content would be saved, but never shown or submitted.
     try {
       $state = DifferentialInlineComment::newContentStateFromConduit(
         $request->getValue('content'),
-        null);
+        $request->getValue('suggestionText'));
     } catch (Exception $ex) {
       throw id(new ConduitException('ERR-BAD-CONTENT'))
         ->setErrorDescription($ex->getMessage());
@@ -116,17 +125,38 @@ final class DifferentialCreateInlineConduitAPIMethod
     $inline = id(new DifferentialInlineComment())
       ->setRevision($revision)
       ->setChangesetID($cid)
-      ->setAuthorPHID($request->getUser()->getPHID())
+      ->setAuthorPHID($viewer->getPHID())
       ->setContentState($state)
       ->setIsNewFile((int)$request->getValue('isNewFile'))
       ->setLineNumber($request->getValue('lineNumber'))
-      ->setLineLength($request->getValue('lineLength', 0))
-      ->save();
+      ->setLineLength($request->getValue('lineLength', 0));
+
+    // Save the draft the way the web UI does. Recording the saved state lets
+    // the browser tell whether an edit to the draft changed anything, and
+    // synchronizing the draft engine marks the revision as having a draft.
+    $inline->setCommittedContentState($inline->getContentState());
+
+    $inline->openTransaction();
+      $inline->save();
+
+      $revision->newDraftEngine()
+        ->setObject($revision)
+        ->setViewer($viewer)
+        ->synchronize();
+    $inline->saveTransaction();
 
     // Load everything again, just to be safe.
     $changeset = id(new DifferentialChangeset())
       ->load($inline->getChangesetID());
-    return $this->buildInlineInfoDictionary($inline, $changeset);
+
+    $result = $this->buildInlineInfoDictionary($inline, $changeset);
+
+    // Every inline saved here is a draft until its author submits a review.
+    $result['isDraft'] = true;
+    $result['suggestionText'] = $inline->getStorageObject()
+      ->getSuggestionText();
+
+    return $result;
   }
 
 }
