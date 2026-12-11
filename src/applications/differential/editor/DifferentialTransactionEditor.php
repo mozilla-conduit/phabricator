@@ -14,6 +14,7 @@ final class DifferentialTransactionEditor
 
   private $mergeCheckDiffPHID;
   private $mergeCheckStackChanged = false;
+  private $codeNavDiffID;
 
   public function getEditorApplicationClass() {
     return 'PhabricatorDifferentialApplication';
@@ -488,6 +489,7 @@ final class DifferentialTransactionEditor
         // queued once the transaction has committed, in
         // `queueMergeConflictChecks`.
         $this->mergeCheckDiffPHID = $new_diff->getPHID();
+        $this->codeNavDiffID = $new_diff->getID();
       }
     }
 
@@ -1434,8 +1436,32 @@ final class DifferentialTransactionEditor
     }
 
     $this->queueMergeConflictChecks($object);
+    $this->queueCodeNavAnalysis($object);
 
     return $xactions;
+  }
+
+  /**
+   * Queues the code navigation analysis of a newly attached diff, after the
+   * transaction has committed for the same reason as the merge conflict
+   * checks below.
+   *
+   * @phutil-external-symbol class CodeNavContext
+   * @phutil-external-symbol class CodeNavAnalyzeDiffWorker
+   */
+  private function queueCodeNavAnalysis(DifferentialRevision $revision) {
+    if (!$this->codeNavDiffID) {
+      return;
+    }
+
+    $repository = CodeNavContext::loadRepository(
+      PhabricatorUser::getOmnipotentUser(),
+      $revision);
+    if (!CodeNavAnalyzeDiffWorker::isEnabledForRepository($repository)) {
+      return;
+    }
+
+    CodeNavAnalyzeDiffWorker::queueDiff($this->codeNavDiffID);
   }
 
   /**

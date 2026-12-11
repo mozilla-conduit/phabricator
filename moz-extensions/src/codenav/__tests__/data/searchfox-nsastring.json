@@ -1,0 +1,173 @@
+{
+  "*title*": "id:nsAString",
+  "*timedout*": false,
+  "*limits*": [
+    "result count limit"
+  ],
+  "normal": {
+    "Definitions (nsAString)": [
+      {
+        "path": "xpcom/rust/nsstring/src/lib.rs",
+        "lines": [
+          {
+            "lno": 1229,
+            "bounds": [
+              10,
+              19
+            ],
+            "line": "AString = nsAString;",
+            "context": "",
+            "contextsym": ""
+          }
+        ],
+        "path_kind": "normal"
+      }
+    ],
+    "Aliases (nsAString)": [
+      {
+        "path": "xpcom/string/nsStringFwd.h",
+        "lines": [
+          {
+            "lno": 64,
+            "bounds": [
+              6,
+              15
+            ],
+            "line": "using nsAString = nsTSubstring<char16_t>;",
+            "context": "",
+            "contextsym": ""
+          }
+        ],
+        "path_kind": "normal"
+      }
+    ],
+    "Uses (gecko_bindings::structs::nsAString)": [
+      {
+        "path": "servo/ports/geckolib/glue.rs",
+        "lines": [
+          {
+            "lno": 71,
+            "bounds": [
+              62,
+              71
+            ],
+            "line": "gfx::FontPaletteValueSet, gfxFontFeatureValueSet, nsACString, nsAString, nsAtom, nsChangeHint,",
+            "context": "",
+            "contextsym": ""
+          },
+          {
+            "lno": 1705,
+            "bounds": [
+              30,
+              39
+            ],
+            "line": "sanitized_output: Option<&mut nsAString>,",
+            "context": "glue::Servo_StyleSheet_FromUTF8Bytes",
+            "contextsym": "S_rs_geckoservo/lib/glue/Servo_StyleSheet_FromUTF8Bytes()."
+          },
+          {
+            "lno": 3246,
+            "bounds": [
+              81,
+              90
+            ],
+            "line": "pub extern \"C\" fn Servo_ImportRule_GetHref(rule: &LockedImportRule, result: &mut nsAString) {",
+            "context": "glue::Servo_ImportRule_GetHref",
+            "contextsym": "S_rs_geckoservo/lib/glue/Servo_ImportRule_GetHref()."
+          },
+          {
+            "lno": 5427,
+            "bounds": [
+              7,
+              16
+            ],
+            "line": "data: &nsAString,",
+            "context": "glue::Servo_ParsePseudoElement",
+            "contextsym": "S_rs_geckoservo/lib/glue/Servo_ParsePseudoElement()."
+          }
+        ],
+        "path_kind": "normal"
+      }
+    ],
+    "Uses (nsAString)": [
+      {
+        "path": "accessible/android/AccessibleWrap.cpp",
+        "lines": [
+          {
+            "lno": 303,
+            "bounds": [
+              0,
+              9
+            ],
+            "line": "nsAString& aGeckoRole,",
+            "context": "mozilla::a11y::AccessibleWrap::GetRoleDescription",
+            "contextsym": "_ZN7mozilla4a11y14AccessibleWrap18GetRoleDescriptionENS0_5roles4RoleEPNS0_13AccAttributesER12nsTSubstringIDsES8_"
+          },
+          {
+            "lno": 304,
+            "bounds": [
+              0,
+              9
+            ],
+            "line": "nsAString& aRoleDescription) {",
+            "context": "mozilla::a11y::AccessibleWrap::GetRoleDescription",
+            "contextsym": "_ZN7mozilla4a11y14AccessibleWrap18GetRoleDescriptionENS0_5roles4RoleEPNS0_13AccAttributesER12nsTSubstringIDsES8_"
+          }
+        ],
+        "path_kind": "normal"
+      },
+      {
+        "path": "accessible/android/AccessibleWrap.h",
+        "lines": [
+          {
+            "lno": 35,
+            "bounds": [
+              0,
+              9
+            ],
+            "line": "nsAString& aGeckoRole,",
+            "context": "mozilla::a11y::AccessibleWrap::GetRoleDescription",
+            "contextsym": "_ZN7mozilla4a11y14AccessibleWrap18GetRoleDescriptionENS0_5roles4RoleEPNS0_13AccAttributesER12nsTSubstringIDsES8_"
+          },
+          {
+            "lno": 36,
+            "bounds": [
+              0,
+              9
+            ],
+            "line": "nsAString& aRoleDescription);",
+            "context": "mozilla::a11y::AccessibleWrap::GetRoleDescription",
+            "contextsym": "_ZN7mozilla4a11y14AccessibleWrap18GetRoleDescriptionENS0_5roles4RoleEPNS0_13AccAttributesER12nsTSubstringIDsES8_"
+          }
+        ],
+        "path_kind": "normal"
+      },
+      {
+        "path": "accessible/android/Platform.cpp",
+        "lines": [
+          {
+            "lno": 194,
+            "bounds": [
+              62,
+              71
+            ],
+            "line": "void a11y::PlatformTextChangeEvent(Accessible* aTarget, const nsAString& aStr,",
+            "context": "mozilla::a11y::PlatformTextChangeEvent",
+            "contextsym": "_ZN7mozilla4a11y23PlatformTextChangeEventEPNS0_10AccessibleERK12nsTSubstringIDsEijbb"
+          },
+          {
+            "lno": 238,
+            "bounds": [
+              6,
+              15
+            ],
+            "line": "const nsAString& aAnnouncement,",
+            "context": "mozilla::a11y::PlatformAnnouncementEvent",
+            "contextsym": "_ZN7mozilla4a11y25PlatformAnnouncementEventEPNS0_10AccessibleERK12nsTSubstringIDsEt"
+          }
+        ],
+        "path_kind": "normal"
+      }
+    ]
+  }
+}
