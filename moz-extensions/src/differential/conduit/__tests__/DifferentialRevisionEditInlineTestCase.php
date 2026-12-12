@@ -597,6 +597,278 @@ EODIFF
     $this->assertEqual(false, $fields['isDone']);
   }
 
+  public function testCreateInlineChecksRevisionAccess() {
+    $author = $this->generateNewTestUser();
+    $stranger = $this->generateNewTestUser();
+    $revision = $this->newRevision($author);
+    $revision->setViewPolicy($author->getPHID())->save();
+    $diff = $revision->loadActiveDiff();
+    $orphan = $this->generateNewTestDiff($author);
+
+    // Each case is a caller, the revision or diff they name, and the error
+    // they get. A hidden revision named by ID raises the usual policy error.
+    $cases = array(
+      array(
+        $stranger,
+        array('diffID' => $diff->getID()),
+        'ERR-BAD-DIFF',
+      ),
+      array(
+        $stranger,
+        array('revisionID' => $revision->getID()),
+        'PhabricatorPolicyException',
+      ),
+      array(
+        $author,
+        array('diffID' => $orphan->getID()),
+        'ERR-BAD-DIFF',
+      ),
+    );
+    foreach ($cases as $case) {
+      list($viewer, $target, $error) = $case;
+      $caught = null;
+      try {
+        $this->createInline($viewer, $target);
+      } catch (Exception $ex) {
+        $caught = $ex;
+      }
+      $this->assertTrue($caught instanceof Exception, $error);
+      if ($caught instanceof ConduitException) {
+        $this->assertEqual($error, $caught->getMessage());
+      } else {
+        $this->assertEqual($error, get_class($caught));
+      }
+    }
+    $this->assertEqual(array(), $this->loadDrafts($revision));
+
+    // Someone who can see the revision can still comment by diff ID.
+    $result = $this->createInline($author, array(
+      'diffID' => $diff->getID(),
+    ));
+    $drafts = $this->loadDrafts($revision);
+    $this->assertEqual(1, count($drafts));
+    $this->assertEqual((int)$result['id'], (int)head($drafts)->getID());
+    $this->assertEqual((int)$diff->getID(), (int)$result['diffID']);
+  }
+
+  public function testDraftInlinesArePrivateUntilSubmitted() {
+    $author = $this->generateNewTestUser();
+    $reviewer = $this->generateNewTestUser();
+    $other = $this->generateNewTestUser();
+    $revision = $this->newRevision($author);
+    $target = array('revisionID' => $revision->getID());
+
+    $draft = $this->createInline($reviewer, $target);
+    $other_draft = $this->createInline($other, $target);
+
+    // Drafts are stored with a "public" view policy, so this also covers
+    // drafts saved before drafts were made private.
+    $storage = id(new DifferentialTransactionComment())->load($draft['id']);
+    $this->assertEqual(
+      PhabricatorPolicies::POLICY_PUBLIC,
+      $storage->getViewPolicy());
+
+    // Only the reviewer can load their draft, even by ID.
+    foreach (array($author, $other, $reviewer) as $viewer) {
+      $found = $this->loadInlinesByID($viewer, array($draft['id']));
+      $this->assertEqual(($viewer === $reviewer) ? 1 : 0, count($found));
+    }
+
+    // The revision page shows the reviewer their draft.
+    $page_inlines = id(new DifferentialDiffInlineCommentQuery())
+      ->setViewer($reviewer)
+      ->withRevisionPHIDs(array($revision->getPHID()))
+      ->withPublishableComments(true)
+      ->withPublishedComments(true)
+      ->execute();
+    $this->assertEqual(
+      array((int)$draft['id']),
+      array_values(array_map('intval', mpull($page_inlines, 'getID'))));
+
+    id(new ConduitCall('differential.createcomment', array(
+      'revision_id' => $revision->getID(),
+      'message' => 'Reviewed.',
+      'action' => 'comment',
+      'attach_inlines' => true,
+    )))
+      ->setUser($reviewer)
+      ->execute();
+
+    // Submitting shares the reviewer's draft with everyone.
+    foreach (array($author, $other, $reviewer) as $viewer) {
+      $found = $this->loadInlinesByID($viewer, array($draft['id']));
+      $this->assertEqual(1, count($found));
+    }
+    $this->assertEqual(1, count($this->loadInlines($author, $revision)));
+
+    // The other reviewer's draft stays private.
+    foreach (array($author, $reviewer, $other) as $viewer) {
+      $found = $this->loadInlinesByID($viewer, array($other_draft['id']));
+      $this->assertEqual(($viewer === $other) ? 1 : 0, count($found));
+    }
+  }
+
+  public function testCreateInlineSavesSuggestionDrafts() {
+    $author = $this->generateNewTestUser();
+    $reviewer = $this->generateNewTestUser();
+    $revision = $this->newRevision($author);
+    $target = array(
+      'revisionID' => $revision->getID(),
+      'lineLength' => 1,
+    );
+
+    // Each case is a suggestion to send, the comment, and the suggestion
+    // stored. A missing trailing newline is added.
+    $cases = array(
+      'replace' => array(
+        "ban\xC3\xA4na \xF0\x9F\x8D\x8C\ncherry",
+        'Is this spelled right?',
+        "ban\xC3\xA4na \xF0\x9F\x8D\x8C\ncherry\n",
+      ),
+      'delete' => array('', 'Remove both lines.', ''),
+      'text only' => array(null, 'Just a note.', null),
+    );
+
+    $expect = array();
+    foreach ($cases as $label => $case) {
+      list($suggestion, $content, $stored) = $case;
+      $params = $target + array('content' => $content);
+      if ($suggestion !== null) {
+        $params['suggestionText'] = $suggestion;
+      }
+
+      $result = $this->createInline($reviewer, $params);
+      $this->assertEqual(true, $result['isDraft'], $label);
+      $this->assertEqual($stored, $result['suggestionText'], $label);
+      $expect[$content] = $stored;
+
+      // Reopen the draft the way the browser's inline editor does. It can
+      // offer "Suggest Edit", shows the stored suggestion, and sees no
+      // unsaved changes.
+      $inline = id(new DifferentialDiffInlineCommentQuery())
+        ->setViewer($reviewer)
+        ->withIDs(array($result['id']))
+        ->needInlineContext(true)
+        ->executeOne()
+        ->newInlineCommentObject();
+      $this->assertTrue((bool)$inline->getInlineContext(), $label);
+      $active = $this->normalizeContentState($inline->getContentState());
+      $committed = $this->normalizeContentState(
+        $inline->getCommittedContentState());
+      $this->assertEqual($active, $committed, $label);
+      $this->assertEqual($stored !== null, $active['hasSuggestion'], $label);
+      $this->assertEqual((string)$stored, $active['suggestionText'], $label);
+    }
+
+    // Like a draft saved in the browser, the revision shows that the
+    // reviewer has a draft.
+    foreach (array($author, $reviewer) as $viewer) {
+      $loaded = id(new DifferentialRevisionQuery())
+        ->setViewer($viewer)
+        ->withIDs(array($revision->getID()))
+        ->needDrafts(true)
+        ->executeOne();
+      $this->assertEqual(
+        ($viewer === $reviewer),
+        $loaded->getHasDraft($viewer));
+    }
+
+    id(new ConduitCall('differential.createcomment', array(
+      'revision_id' => $revision->getID(),
+      'message' => 'Reviewed.',
+      'action' => 'comment',
+      'attach_inlines' => true,
+    )))
+      ->setUser($reviewer)
+      ->execute();
+
+    // Submitting publishes the drafts together, as saved.
+    $published = array();
+    foreach ($this->loadInlines($author, $revision) as $inline) {
+      $fields = $inline['fields'];
+      $this->assertEqual($reviewer->getPHID(), $inline['authorPHID']);
+      $this->assertEqual(2, $fields['length']);
+      $this->assertEqual(
+        $fields['suggestionText'] !== null,
+        $fields['hasSuggestion']);
+      $content = $inline['comments'][0]['content']['raw'];
+      $published[$content] = $fields['suggestionText'];
+    }
+    ksort($expect);
+    ksort($published);
+    $this->assertEqual($expect, $published);
+  }
+
+  public function testCreateInlineRejectsInvalidSuggestion() {
+    $author = $this->generateNewTestUser();
+    $reviewer = $this->generateNewTestUser();
+    $revision = $this->newRevision($author);
+
+    $cases = array(
+      'not a string' => array('Comment.', array('banana')),
+      'nothing to say' => array('', ''),
+    );
+    foreach ($cases as $label => $case) {
+      list($content, $suggestion) = $case;
+      $caught = null;
+      try {
+        $this->createInline($reviewer, array(
+          'revisionID' => $revision->getID(),
+          'content' => $content,
+          'suggestionText' => $suggestion,
+        ));
+      } catch (ConduitException $ex) {
+        $caught = $ex;
+      }
+      $this->assertTrue($caught instanceof ConduitException, $label);
+      $this->assertEqual('ERR-BAD-CONTENT', $caught->getMessage(), $label);
+    }
+
+    $this->assertEqual(array(), $this->loadDrafts($revision));
+  }
+
+  private function normalizeContentState(
+    PhabricatorInlineCommentContentState $state) {
+
+    return id(new PhabricatorDiffInlineCommentContentState())
+      ->readStorageMap($state->newStorageMap())
+      ->newStorageMap();
+  }
+
+  private function loadInlinesByID(PhabricatorUser $viewer, array $ids) {
+    return id(new DifferentialDiffInlineCommentQuery())
+      ->setViewer($viewer)
+      ->withIDs($ids)
+      ->execute();
+  }
+
+  /**
+   * Save an inline draft with "differential.createinline".
+   */
+  private function createInline(PhabricatorUser $viewer, array $params) {
+    $params += array(
+      'filePath' => 'fruit',
+      'isNewFile' => true,
+      'lineNumber' => 2,
+      'content' => 'Is this spelled right?',
+    );
+
+    return id(new ConduitCall('differential.createinline', $params))
+      ->setUser($viewer)
+      ->execute();
+  }
+
+  /**
+   * Load every unsubmitted inline on a revision, regardless of who wrote it.
+   */
+  private function loadDrafts(DifferentialRevision $revision) {
+    return id(new DifferentialDiffInlineCommentQuery())
+      ->setViewer(PhabricatorUser::getOmnipotentUser())
+      ->withRevisionPHIDs(array($revision->getPHID()))
+      ->withHasTransaction(false)
+      ->execute();
+  }
+
   /**
    * Publish an inline comment as a reviewer and return its PHID.
    */

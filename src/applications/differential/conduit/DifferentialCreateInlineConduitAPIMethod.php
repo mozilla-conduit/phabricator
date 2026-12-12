@@ -8,7 +8,13 @@ final class DifferentialCreateInlineConduitAPIMethod
   }
 
   public function getMethodDescription() {
-    return pht('Add an inline comment to a Differential revision.');
+    return pht(
+      'Save an inline comment on a Differential revision as a draft. Only '.
+      'you can see it until you submit your review, in the web UI or with '.
+      '"differential.createcomment" and "attach_inlines". Pass '.
+      '"suggestionText" to suggest replacing the commented lines, or an '.
+      'empty "suggestionText" with "content" explaining why to suggest '.
+      'deleting them.');
   }
 
   protected function defineParamTypes() {
@@ -20,6 +26,7 @@ final class DifferentialCreateInlineConduitAPIMethod
       'lineNumber' => 'required int',
       'lineLength' => 'optional int',
       'content'    => 'required string',
+      'suggestionText' => 'optional string',
     );
   }
 
@@ -39,6 +46,8 @@ final class DifferentialCreateInlineConduitAPIMethod
         'A file path was not provided.'),
       'ERR-BAD-FILE'     => pht(
         "Requested file doesn't exist in this revision."),
+      'ERR-BAD-CONTENT' => pht(
+        'The content or suggestion text is not valid.'),
     );
   }
 
@@ -67,12 +76,17 @@ final class DifferentialCreateInlineConduitAPIMethod
         }
       }
     } else if ($did) {
-      // Given only a diff, find the parent revision.
-      $diff = id(new DifferentialDiff())->load($did);
+      // Given only a diff, find the parent revision. Load it as the caller,
+      // so they can only comment on revisions they can see.
+      $diff = id(new DifferentialDiffQuery())
+        ->setViewer($request->getUser())
+        ->withIDs(array($did))
+        ->withHasRevision(true)
+        ->executeOne();
       if (!$diff) {
         throw new ConduitException('ERR-BAD-DIFF');
       }
-      $rid = $diff->getRevisionID();
+      $revision = $diff->getRevision();
     } else {
       // Given neither, bail.
       throw new ConduitException('ERR-NEED-DIFF');
@@ -95,20 +109,56 @@ final class DifferentialCreateInlineConduitAPIMethod
       throw new ConduitException('ERR-BAD-FILE');
     }
 
+    $viewer = $request->getUser();
+
     $inline = id(new DifferentialInlineComment())
-      ->setRevisionID($rid)
+      ->setRevision($revision)
       ->setChangesetID($cid)
-      ->setAuthorPHID($request->getUser()->getPHID())
+      ->setAuthorPHID($viewer->getPHID())
       ->setContent($request->getValue('content'))
       ->setIsNewFile((int)$request->getValue('isNewFile'))
       ->setLineNumber($request->getValue('lineNumber'))
-      ->setLineLength($request->getValue('lineLength', 0))
-      ->save();
+      ->setLineLength($request->getValue('lineLength', 0));
+
+    $suggestion_text = $request->getValue('suggestionText');
+    if ($suggestion_text !== null) {
+      try {
+        $state = DifferentialInlineComment::newContentStateFromConduit(
+          $request->getValue('content'),
+          $suggestion_text);
+      } catch (Exception $ex) {
+        throw id(new ConduitException('ERR-BAD-CONTENT'))
+          ->setErrorDescription($ex->getMessage());
+      }
+      $inline->setContentState($state);
+    }
+
+    // Save the draft the way the web UI does. Recording the saved state lets
+    // the browser tell whether an edit to the draft changed anything, and
+    // synchronizing the draft engine marks the revision as having a draft.
+    $inline->setCommittedContentState($inline->getContentState());
+
+    $inline->openTransaction();
+      $inline->save();
+
+      $revision->newDraftEngine()
+        ->setObject($revision)
+        ->setViewer($viewer)
+        ->synchronize();
+    $inline->saveTransaction();
 
     // Load everything again, just to be safe.
     $changeset = id(new DifferentialChangeset())
       ->load($inline->getChangesetID());
-    return $this->buildInlineInfoDictionary($inline, $changeset);
+
+    $result = $this->buildInlineInfoDictionary($inline, $changeset);
+
+    // Every inline saved here is a draft until its author submits a review.
+    $result['isDraft'] = true;
+    $result['suggestionText'] = $inline->getStorageObject()
+      ->getSuggestionText();
+
+    return $result;
   }
 
 }
