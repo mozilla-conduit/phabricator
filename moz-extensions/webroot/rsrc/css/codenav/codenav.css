@@ -1,0 +1,92 @@
+/**
+ * @provides codenav-css
+ */
+
+/* Translucent, so the highlight works on added and removed lines and in
+   every theme. */
+.differential-diff span.codenav-related {
+  background-color: rgba(241, 196, 15, 0.25);
+  border-radius: 2px;
+}
+
+.differential-diff span.codenav-hover,
+.differential-diff span.codenav-open {
+  background-color: rgba(241, 196, 15, 0.5);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+/* A line a popover link went to, flashed so it's clear which one it is. */
+@keyframes codenav-reveal-flash {
+  from {
+    background-color: rgba(241, 196, 15, 0.5);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
+.differential-diff tr.codenav-reveal-flash > td {
+  animation: codenav-reveal-flash 2s ease-out;
+}
+
+/* The behavior limits the frame's height when the popover fits neither
+   above nor below the identifier. */
+.codenav-popover-frame {
+  overflow-y: auto;
+}
+
+/* Action items are one line by default, but titles and paths can be long. */
+.codenav-popover .phabricator-action-view-item {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.codenav-entry-title,
+.codenav-entry-detail {
+  display: block;
+}
+
+.codenav-entry-detail {
+  color: {$greytext};
+  font-size: {$smallerfontsize};
+}
+
+/* Symbols in titles and details, like code in the diff. Slightly smaller,
+   since monospace fonts look bigger than the text around them. */
+.codenav-popover code.codenav-symbol {
+  font-family: "Menlo", "Consolas", "Monaco", monospace;
+  font-size: 0.92em;
+}
+
+.codenav-popover-message {
+  padding: 8px 12px;
+  color: {$greytext};
+}
+
+.codenav-popover-spinner {
+  margin-right: 6px;
+}
+
+/* Identifiers that refer to symbols the stack changes. */
+.differential-diff span.codenav-stack-defined {
+  text-decoration: underline dotted {$blue};
+  text-underline-offset: 3px;
+}
+
+.differential-diff span.codenav-stack-changed {
+  text-decoration: underline dashed {$blue};
+  text-underline-offset: 3px;
+}
+
+/* A call that may still pass the arguments of an old signature. */
+.differential-diff span.codenav-stack-signature {
+  text-decoration: underline wavy {$orange};
+  text-underline-offset: 3px;
+}
+
+/* A use of a symbol the stack removed. */
+.differential-diff span.codenav-stack-removed {
+  text-decoration: underline wavy {$red};
+  text-underline-offset: 3px;
+}

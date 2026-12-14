@@ -1,0 +1,28 @@
+{
+ "normal": {
+  "Definitions (mozilla::dom::Element)": [
+   {
+    "path": "dom/base/Element.h",
+    "lines": [
+     {
+      "lno": 293,
+      "bounds": [
+       6,
+       13
+      ],
+      "line": "class Element : public FragmentOrElement {",
+      "context": "",
+      "contextsym": "",
+      "peekRange": "293-293"
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ]
+ },
+ "*title*": "id:mozilla::dom::Element",
+ "*timedout*": false,
+ "*limits*": [
+  "result count limit"
+ ]
+}
