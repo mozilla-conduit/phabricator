@@ -1,0 +1,180 @@
+{
+ "normal": {
+  "Definitions (interfaces::nonidl::nsINode)": [
+   {
+    "path": "xpcom/rust/xpcom/src/interfaces/nonidl.rs",
+    "lines": [
+     {
+      "lno": 66,
+      "bounds": [
+       0,
+       7
+      ],
+      "line": "nsINode,",
+      "context": "",
+      "contextsym": ""
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ],
+  "Definitions (nsINode)": [
+   {
+    "path": "dom/base/nsINode.h",
+    "lines": [
+     {
+      "lno": 442,
+      "bounds": [
+       6,
+       13
+      ],
+      "line": "class nsINode : public mozilla::dom::EventTarget {",
+      "context": "",
+      "contextsym": "",
+      "peekRange": "437-442"
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ],
+  "Definitions (nsINode::nsINode)": [
+   {
+    "path": "dom/base/nsINode.cpp",
+    "lines": [
+     {
+      "lno": 347,
+      "bounds": [
+       9,
+       16
+      ],
+      "line": "nsINode::nsINode(already_AddRefed<mozilla::dom::NodeInfo> aNodeInfo)",
+      "context": "",
+      "contextsym": "",
+      "peekRange": "347-347"
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ],
+  "Declarations (nsINode::nsINode)": [
+   {
+    "path": "dom/base/nsINode.h",
+    "lines": [
+     {
+      "lno": 527,
+      "bounds": [
+       9,
+       16
+      ],
+      "line": "explicit nsINode(already_AddRefed<mozilla::dom::NodeInfo> aNodeInfo);",
+      "context": "nsINode",
+      "contextsym": "T_nsINode",
+      "peekRange": "527-527"
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ],
+  "Superclasses (nsINode)": [
+   {
+    "path": "dom/events/EventTarget.h",
+    "lines": [
+     {
+      "lno": 47,
+      "bounds": [
+       6,
+       13
+      ],
+      "line": "class EventTarget : public nsISupports, public nsWrapperCache {",
+      "context": "",
+      "contextsym": "",
+      "peekRange": "47-47",
+      "upsearch": "symbol:T_mozilla::dom::EventTarget"
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ],
+  "Subclasses (nsINode)": [
+   {
+    "path": "dom/base/Attr.h",
+    "lines": [
+     {
+      "lno": 28,
+      "bounds": [
+       6,
+       13
+      ],
+      "line": "class Attr final : public nsINode {",
+      "context": "",
+      "contextsym": "",
+      "peekRange": "28-28",
+      "upsearch": "symbol:T_mozilla::dom::Attr"
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ],
+  "Uses (gecko_bindings::structs::root::nsINode)": [
+   {
+    "path": "servo/components/style/gecko/wrapper.rs",
+    "lines": [
+     {
+      "lno": 44,
+      "bounds": [
+       65,
+       72
+      ],
+      "line": "use crate::gecko_bindings::structs::{Element as RawGeckoElement, nsINode as RawGeckoNode};",
+      "context": "",
+      "contextsym": ""
+     },
+     {
+      "lno": 228,
+      "bounds": [
+       35,
+       42
+      ],
+      "line": "pub struct GeckoNode<'ln>(pub &'ln RawGeckoNode);",
+      "context": "gecko::wrapper::GeckoNode",
+      "contextsym": "S_rs_style/lib/gecko/wrapper/GeckoNode#"
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ],
+  "Uses (nsINode)": [
+   {
+    "path": "accessible/aom/AccessibleNode.cpp",
+    "lines": [
+     {
+      "lno": 37,
+      "bounds": [
+       31,
+       38
+      ],
+      "line": "AccessibleNode::AccessibleNode(nsINode* aNode)",
+      "context": "mozilla::dom::AccessibleNode::AccessibleNode",
+      "contextsym": "_ZN7mozilla3dom14AccessibleNodeC1EP7nsINode"
+     },
+     {
+      "lno": 168,
+      "bounds": [
+       0,
+       7
+      ],
+      "line": "nsINode* AccessibleNode::GetDOMNode() { return mDOMNode; }",
+      "context": "mozilla::dom::AccessibleNode::GetDOMNode",
+      "contextsym": "_ZN7mozilla3dom14AccessibleNode10GetDOMNodeEv"
+     }
+    ],
+    "path_kind": "normal"
+   }
+  ]
+ },
+ "*title*": "id:nsINode",
+ "*timedout*": false,
+ "*limits*": [
+  "result count limit"
+ ]
+}
