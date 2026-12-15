@@ -121,6 +121,50 @@ final class ReviewHelperRequestReviewHeraldActionTestCase
         'the hold\'s review never saw that diff.'));
   }
 
+  public function testPublishingAHeldRevisionEarlyDoesNotRequestAgain() {
+    $env = $this->configureReviewHelper();
+    $this->newRequestReviewRule(array($this->getRepository()));
+    $author = $this->generateNewTestUser();
+    $revision = $this->newHeldRevision($author);
+
+    $this->publish($author, $revision);
+
+    $this->assertEqual(
+      array(),
+      $this->loadQueuedTaskClasses($revision),
+      pht(
+        'Publishing a held revision before the review finishes should not '.
+        'request a second review, since the hold already requested one.'));
+  }
+
+  public function testUpdateWithRequestReviewAfterFindingsIsRequested() {
+    $env = $this->configureReviewHelper();
+    $this->newRequestReviewRule(array($this->getRepository()));
+    $author = $this->generateNewTestUser();
+    $revision = $this->newHeldRevision($author);
+    ReviewHelperDraftHold::recordFindings($revision);
+    $revision->save();
+
+    // `moz-phab` sends "Request Review" along with the new diff.
+    $this->applyRevisionTransactions(
+      $author,
+      $this->reloadRevision($revision),
+      array(
+        $this->newUpdateTransaction($author, $this->getRepository()),
+        id(new DifferentialTransaction())
+          ->setTransactionType(
+            DifferentialRevisionRequestReviewTransaction::TRANSACTIONTYPE)
+          ->setNewValue(true),
+      ));
+
+    $this->assertEqual(
+      array('ReviewHelperAutoRequestWorker'),
+      $this->loadQueuedTaskClasses($revision),
+      pht(
+        'Updating the diff after findings should request a review of the new '.
+        'diff, even when the update also requests review.'));
+  }
+
   public function testEditAfterTheHoldEndsIsRequested() {
     $env = $this->configureReviewHelper();
     $this->newRequestReviewRule(
