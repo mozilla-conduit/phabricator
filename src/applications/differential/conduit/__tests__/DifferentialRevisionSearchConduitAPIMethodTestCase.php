@@ -1,0 +1,210 @@
+<?php
+
+final class DifferentialRevisionSearchConduitAPIMethodTestCase
+  extends PhabricatorTestCase {
+
+  protected function getPhabricatorTestCaseConfiguration() {
+    return array(
+      self::PHABRICATOR_TESTCONFIG_BUILD_STORAGE_FIXTURES => true,
+    );
+  }
+
+  public function testStackGraph() {
+    $author = $this->generateNewTestUser();
+
+    $base = $this->newRevision($author, array());
+    $middle = $this->newRevision($author, array($base->getPHID()));
+    $top = $this->newRevision($author, array($middle->getPHID()));
+    $alone = $this->newRevision($author, array());
+
+    $revisions = array($base, $middle, $top, $alone);
+    $result = id(new ConduitCall(
+      'differential.revision.search',
+      array(
+        'constraints' => array(
+          'phids' => mpull($revisions, 'getPHID'),
+        ),
+      )))
+      ->setUser($author)
+      ->execute();
+    $data = ipull($result['data'], 'fields', 'phid');
+
+    $stack_edges = array(
+      $top->getPHID() => array($middle->getPHID()),
+      $middle->getPHID() => array($base->getPHID()),
+    );
+
+    foreach ($revisions as $revision) {
+      $fields = $data[$revision->getPHID()];
+
+      $expect = ($revision->getPHID() === $alone->getPHID())
+        ? array($alone->getPHID() => array())
+        : $stack_edges + array($base->getPHID() => array());
+      $this->assertEqual(
+        $this->sortEdges($expect),
+        $this->sortEdges($fields['stackGraph']));
+    }
+  }
+
+  public function testStackGraphSharedWithStack() {
+    $author = $this->generateNewTestUser();
+
+    $base = $this->newRevision($author, array());
+    $top = $this->newRevision($author, array($base->getPHID()));
+
+    PhabricatorCaches::destroyRequestCache();
+    $this->search($author, array($top));
+
+    $this->assertTrue(
+      PhabricatorCaches::getRequestCache()->getKey(
+        'differential.stack-graph.'.$base->getPHID()) !== null,
+      pht('The graph of a revision should be kept for its whole stack.'));
+  }
+
+  public function testStackGraphOutsidePage() {
+    $author = $this->generateNewTestUser();
+
+    $left = $this->newRevision($author, array());
+    $right = $this->newRevision($author, array());
+    $merge = $this->newRevision(
+      $author,
+      array($left->getPHID(), $right->getPHID()));
+    $top = $this->newRevision($author, array($merge->getPHID()));
+
+    $result = $this->search($author, array($top));
+    $fields = head($result['data'])['fields'];
+
+    $this->assertEqual(
+      $this->sortEdges(
+        array(
+          $top->getPHID() => array($merge->getPHID()),
+          $merge->getPHID() => array($left->getPHID(), $right->getPHID()),
+          $left->getPHID() => array(),
+          $right->getPHID() => array(),
+        )),
+      $this->sortEdges($fields['stackGraph']));
+  }
+
+  public function testStackGraphEdgeQueriesDoNotGrowWithStack() {
+    $author = $this->generateNewTestUser();
+    $short = $this->newStack($author, 2);
+    $long = $this->newStack($author, 4);
+    $this->countSearchQueries($author, $short);
+
+    $this->assertEqual(
+      $this->countSearchQueries($author, $short, '`edge`'),
+      $this->countSearchQueries($author, $long, '`edge`'));
+  }
+
+  private function newStack(PhabricatorUser $author, $size) {
+    $stack = array();
+    $parents = array();
+    for ($ii = 0; $ii < $size; $ii++) {
+      $revision = $this->newRevision($author, $parents);
+      $stack[] = $revision;
+      $parents = array($revision->getPHID());
+    }
+    return $stack;
+  }
+
+  private function countSearchQueries(
+    PhabricatorUser $viewer,
+    array $revisions,
+    $table = null) {
+
+    PhabricatorCaches::destroyRequestCache();
+    $counter = new ArrayObject(array('counting' => true, 'queries' => 0));
+    PhutilServiceProfiler::getInstance()->addListener(
+      function ($event, $id, $data) use ($counter, $table) {
+        if ($counter['counting'] && $event === 'begin' &&
+            idx($data, 'type') === 'query' &&
+            ($table === null ||
+              strpos(idx($data, 'query', ''), $table) !== false)) {
+          $counter['queries']++;
+        }
+      });
+
+    $this->search($viewer, $revisions);
+    $counter['counting'] = false;
+
+    return $counter['queries'];
+  }
+
+  private function search(PhabricatorUser $viewer, array $revisions) {
+    return id(new ConduitCall(
+      'differential.revision.search',
+      array(
+        'constraints' => array(
+          'phids' => mpull($revisions, 'getPHID'),
+        ),
+      )))
+      ->setUser($viewer)
+      ->execute();
+  }
+
+  private function sortEdges(array $edges) {
+    ksort($edges);
+    foreach ($edges as $phid => $parents) {
+      sort($parents);
+      $edges[$phid] = $parents;
+    }
+    return $edges;
+  }
+
+  private function newRevision(PhabricatorUser $author, array $parents) {
+    $xactions = array(
+      array(
+        'type' => 'update',
+        'value' => $this->newDiff($author)->getPHID(),
+      ),
+      array(
+        'type' => 'title',
+        'value' => pht('Fruit'),
+      ),
+      array(
+        'type' => 'testPlan',
+        'value' => pht('Ate it.'),
+      ),
+    );
+    if ($parents) {
+      $xactions[] = array(
+        'type' => 'parents.set',
+        'value' => $parents,
+      );
+    }
+
+    $result = id(new ConduitCall(
+      'differential.revision.edit',
+      array(
+        'transactions' => $xactions,
+      )))
+      ->setUser($author)
+      ->execute();
+
+    return id(new DifferentialRevisionQuery())
+      ->setViewer($author)
+      ->withPHIDs(array($result['object']['phid']))
+      ->executeOne();
+  }
+
+  private function newDiff(PhabricatorUser $author) {
+    $raw_diff = <<<EODIFF
+diff --git a/fruit b/fruit
+new file mode 100644
+index 0000000..1c0f49d
+--- /dev/null
++++ b/fruit
+@@ -0,0 +1 @@
++apple
+EODIFF;
+
+    $changes = id(new ArcanistDiffParser())->parseDiff($raw_diff);
+
+    return DifferentialDiff::newFromRawChanges($author, $changes)
+      ->setLintStatus(DifferentialLintStatus::LINT_AUTO_SKIP)
+      ->setUnitStatus(DifferentialUnitStatus::UNIT_AUTO_SKIP)
+      ->attachRevision(null)
+      ->save();
+  }
+
+}
