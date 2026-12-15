@@ -870,14 +870,8 @@ final class DifferentialRevision extends DifferentialDAO
       'color.ansi' => $status->getANSIColor(),
     );
 
-    $stack_graph = id(new DifferentialRevisionGraph())
-        ->setSeedPHID($this->getPHID())
-        ->setLoadEntireGraph(true)
-        ->loadGraph();
-
     return array(
-      'stackGraph' => $stack_graph->getEdges(
-        DifferentialRevisionDependsOnRevisionEdgeType::EDGECONST),
+      'stackGraph' => $this->loadStackGraphEdges(),
       'title' => $this->getTitle(),
       'uri' => PhabricatorEnv::getURI($this->getURI()),
       'authorPHID' => $this->getAuthorPHID(),
@@ -890,6 +884,87 @@ final class DifferentialRevision extends DifferentialDAO
       'isDraft' => !$this->getShouldBroadcast(),
       'holdAsDraft' => (bool)$this->getHoldAsDraft(),
     );
+  }
+
+  private function loadStackGraphEdges() {
+    $cache = PhabricatorCaches::getRequestCache();
+    $key_prefix = 'differential.stack-graph.';
+
+    $edges = $cache->getKey($key_prefix.$this->getPHID());
+    if ($edges !== null) {
+      return $edges;
+    }
+
+    $depends_on = DifferentialRevisionDependsOnRevisionEdgeType::EDGECONST;
+
+    $edges = array();
+    $frontier = array($this->getPHID());
+    while ($frontier) {
+      $neighbors = array();
+      foreach (self::loadDependencyEdges($frontier) as $phid => $node_edges) {
+        $edges[$phid] = $node_edges[$depends_on];
+        foreach ($node_edges as $dst_phids) {
+          $neighbors += array_fuse($dst_phids);
+        }
+      }
+      $frontier = array_keys(array_diff_key($neighbors, $edges));
+    }
+
+    $keys = array();
+    foreach ($edges as $phid => $ignored) {
+      $keys[$key_prefix.$phid] = $edges;
+    }
+    $cache->setKeys($keys);
+
+    return $edges;
+  }
+
+  /**
+   * Load the dependency edges of the given revisions in one query, so that
+   * building their stack graphs does not query them one level at a time.
+   */
+  public static function preloadStackGraphEdges(array $revisions) {
+    self::loadDependencyEdges(mpull($revisions, 'getPHID'));
+  }
+
+  private static function loadDependencyEdges(array $phids) {
+    $cache = PhabricatorCaches::getRequestCache();
+    $key_prefix = 'differential.stack-edges.';
+    $edge_types = array(
+      DifferentialRevisionDependsOnRevisionEdgeType::EDGECONST,
+      DifferentialRevisionDependedOnByRevisionEdgeType::EDGECONST,
+    );
+
+    $edges = array();
+    $missing = array();
+    foreach ($phids as $phid) {
+      $node_edges = $cache->getKey($key_prefix.$phid);
+      if ($node_edges === null) {
+        $missing[] = $phid;
+      } else {
+        $edges[$phid] = $node_edges;
+      }
+    }
+
+    if ($missing) {
+      $query = id(new PhabricatorEdgeQuery())
+        ->withSourcePHIDs($missing)
+        ->withEdgeTypes($edge_types);
+      $query->execute();
+
+      $keys = array();
+      foreach ($missing as $phid) {
+        foreach ($edge_types as $edge_type) {
+          $edges[$phid][$edge_type] = $query->getDestinationPHIDs(
+            array($phid),
+            array($edge_type));
+        }
+        $keys[$key_prefix.$phid] = $edges[$phid];
+      }
+      $cache->setKeys($keys);
+    }
+
+    return $edges;
   }
 
   public function getConduitSearchAttachments() {

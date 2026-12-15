@@ -19,7 +19,8 @@ final class DifferentialRevisionSearchEngine
     return id(new DifferentialRevisionQuery())
       ->needFlags(true)
       ->needDrafts(true)
-      ->needReviewers(true);
+      ->needReviewers(true)
+      ->needStackGraphEdges(true);
   }
 
   protected function buildQueryFromParameters(array $map) {
