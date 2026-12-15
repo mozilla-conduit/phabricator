@@ -21,6 +21,16 @@ abstract class PhabricatorInlineComment
     $this->storageObject = clone $this->storageObject;
   }
 
+  public static function isFixedStateDone($fixed_state) {
+    switch ($fixed_state) {
+      case self::STATE_DONE:
+      case self::STATE_UNDRAFT:
+        return true;
+    }
+
+    return false;
+  }
+
   final public static function loadAndAttachVersionedDrafts(
     PhabricatorUser $viewer,
     array $inlines) {
