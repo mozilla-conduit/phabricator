@@ -15,11 +15,27 @@ final class DifferentialRevisionSearchEngine
     return DifferentialRevisionResultBucket::getAllResultBuckets();
   }
 
+  private $isConduitSearch = false;
+
   public function newQuery() {
-    return id(new DifferentialRevisionQuery())
+    $query = id(new DifferentialRevisionQuery())
       ->needFlags(true)
       ->needDrafts(true)
       ->needReviewers(true);
+
+    // Only the Conduit fields of a revision read these.
+    if ($this->isConduitSearch) {
+      $query->needStackGraphEdges(true);
+    }
+
+    return $query;
+  }
+
+  public function buildConduitResponse(
+    ConduitAPIRequest $request,
+    ConduitAPIMethod $method) {
+    $this->isConduitSearch = true;
+    return parent::buildConduitResponse($request, $method);
   }
 
   protected function buildQueryFromParameters(array $map) {
