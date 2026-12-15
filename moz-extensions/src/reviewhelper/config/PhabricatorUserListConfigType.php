@@ -4,50 +4,17 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 /**
- * Custom config type that provides a searchable user selector
- * and stores user PHIDs, so renaming a user does not break the option.
+ * Config type with a searchable user selector.
  */
 final class PhabricatorUserListConfigType
-extends PhabricatorConfigOptionType {
+extends PhabricatorPHIDListConfigType {
 
-  public function readRequest(
-    PhabricatorConfigOption $option,
-    AphrontRequest $request
-  ) {
-    $e_value = null;
-    $errors = array();
-    $phids = $request->getArr('value');
-
-    return array($e_value, $errors, $phids, $phids);
+  protected function getControlLabel(): string {
+    return pht('Users');
   }
 
-  public function getDisplayValue(
-    PhabricatorConfigOption $option,
-    PhabricatorConfigEntry $entry,
-    $value
-  ) {
-    if (!is_array($value) || !$value) {
-      return '';
-    }
-    return implode("\n", $value);
+  protected function newDatasource(): PhabricatorTypeaheadDatasource {
+    return new PhabricatorPeopleDatasource();
   }
 
-  public function renderControl(
-    PhabricatorConfigOption $option,
-    $display_value,
-    $e_value
-  ) {
-    if (is_string($display_value) && strlen($display_value)) {
-      $phids = explode("\n", $display_value);
-    } else {
-      $phids = array();
-    }
-
-    return id(new AphrontFormTokenizerControl())
-      ->setName('value')
-      ->setLabel(pht('Users'))
-      ->setDatasource(new PhabricatorPeopleDatasource())
-      ->setValue($phids)
-      ->setError($e_value);
-  }
 }
