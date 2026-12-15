@@ -121,6 +121,38 @@ final class CodeNavAnalysisStorage extends Phobject {
   }
 
   /**
+   * Which of some changesets of a diff were analyzed, by one query.
+   *
+   * @param list<int> $changeset_ids
+   * @return map<int, bool> Analyzed changeset IDs.
+   */
+  public static function loadAnalyzedChangesetIDs(
+    $diff_id,
+    array $changeset_ids
+  ) {
+    if (!$changeset_ids) {
+      return array();
+    }
+    $names = array();
+    foreach ($changeset_ids as $changeset_id) {
+      $names[] = self::FILE_PREFIX.(int)$changeset_id;
+    }
+    $properties = id(new DifferentialDiffProperty())->loadAllWhere(
+      'diffID = %d AND name IN (%Ls)',
+      $diff_id,
+      $names);
+
+    $out = array();
+    foreach ($properties as $property) {
+      $changeset_id = (int)substr(
+        $property->getName(),
+        strlen(self::FILE_PREFIX));
+      $out[$changeset_id] = true;
+    }
+    return $out;
+  }
+
+  /**
    * Every analyzed changeset of a diff.
    *
    * @return map<int, map<string, CodeNavFileAnalysis>> Sides by changeset ID.

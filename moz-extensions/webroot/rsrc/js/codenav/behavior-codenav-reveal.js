@@ -11,17 +11,34 @@
 // Changesets render lazily, so a line on a page that is still loading is
 // waited for.
 //
+// Next to the "Show 20 Lines" links, it also adds links that show all of
+// a function (or class) the diff changes, where hidden lines cut through
+// it, from the analysis of the diff.
+//
 // The resource map can't express dependencies on core resources, so
 // CodeNavEventListener requires "phabricator-diff-changeset" before
 // initializing this.
 JX.behavior('codenav-reveal', function(config, statics) {
 
+  // Quicksand keeps pages it has shown, and shows them again without
+  // running their behaviors, so each page's configuration is kept by page.
+  var page_id = JX.Quicksand ? JX.Quicksand.getCurrentPageID() : null;
+  statics.pages = statics.pages || {};
+  statics.pages[page_id] = config;
+  statics.pageID = page_id;
+
   // With Quicksand, a new page may have a line to go to in its URL.
   if (statics.installed) {
+    statics.resetScopeQueue();
     statics.seekHash();
+    statics.applyScopeLinks();
     return;
   }
   statics.installed = true;
+
+  function getConfig() {
+    return statics.pages[statics.pageID] || null;
+  }
 
   var anchorPattern = /^#?(C(\d+)([NO])L(\d+))$/;
   var idPattern = /^C(\d+)([NO])L(\d+)$/;
@@ -207,6 +224,243 @@ JX.behavior('codenav-reveal', function(config, statics) {
     seekStep();
   }
 
+  // Changeset ID => its functions and classes by side, as lists of
+  // [line, endLine, kind, label] (see CodeNavScopeRanges), or null while
+  // they load or if they can't be.
+  var scopes = {};
+
+  // Rows of "Show more" links already given links of their own.
+  var linkedRows = new WeakSet();
+
+  // Changesets are asked for in batches of the page's diff, one request
+  // after another, so a revision with many files makes few requests:
+  // the IDs still to ask for, in page order, and whether a request is out.
+  // Each page's queue is its own: one request is for one diff.
+  var scopeQueue = [];
+  var scopeLoading = false;
+  var scopeBatchSize = 50;
+  // How many times a request failed, or found the diff not analyzed yet,
+  // e.g. right after it was uploaded. The diff is analyzed as a whole, so
+  // this counts for all of its changesets.
+  var scopeAttempts = 0;
+  var maxScopeAttempts = 8;
+  // Which page the queue is for: answers for another page are dropped.
+  var scopeGeneration = 0;
+
+  function resetScopeQueue() {
+    for (var ii = 0; ii < scopeQueue.length; ii++) {
+      delete scopes[scopeQueue[ii]];
+    }
+    scopeQueue = [];
+    scopeLoading = false;
+    scopeAttempts = 0;
+    scopeGeneration++;
+  }
+  statics.resetScopeQueue = resetScopeQueue;
+
+  function queueScopes(changeset_id) {
+    scopes[changeset_id] = null;
+    scopeQueue.push(changeset_id);
+  }
+
+  function loadScopes(page_config) {
+    if (scopeLoading || !scopeQueue.length) {
+      return;
+    }
+    scopeLoading = true;
+    var batch = scopeQueue.splice(0, scopeBatchSize);
+    var generation = scopeGeneration;
+
+    // Asked for again later, less and less often: the diff view is
+    // complete without these links meanwhile. Batches after it wait.
+    var retry = function() {
+      if (generation !== scopeGeneration) {
+        return;
+      }
+      scopeAttempts++;
+      if (scopeAttempts >= maxScopeAttempts) {
+        return;
+      }
+      setTimeout(function() {
+        if (generation !== scopeGeneration) {
+          return;
+        }
+        scopeQueue = batch.concat(scopeQueue);
+        scopeLoading = false;
+        loadScopes(page_config);
+      }, 5000 * Math.pow(2, scopeAttempts - 1));
+    };
+
+    var request = new JX.Request(page_config.scopesURI, function(response) {
+      if (generation !== scopeGeneration) {
+        return;
+      }
+      if (response.pending) {
+        retry();
+        return;
+      }
+      var found = response.changesets || {};
+      for (var ii = 0; ii < batch.length; ii++) {
+        var result = found[batch[ii]] || {};
+        scopes[batch[ii]] = result.scopes || {};
+      }
+      scopeLoading = false;
+      applyScopeLinks();
+    });
+    request.listen('error', retry);
+    request.setData({changesetIDs: batch.join(',')});
+    request.send();
+  }
+
+  function applyScopeLinks() {
+    var page_config = getConfig();
+    if (!page_config || !page_config.scopesURI || !JX.DiffChangeset) {
+      return;
+    }
+
+    var changesets = JX.DOM.scry(
+      document.body,
+      'div',
+      'differential-changeset');
+    for (var ii = 0; ii < changesets.length; ii++) {
+      var changeset = changesets[ii];
+      var data = JX.Stratcom.getData(changeset);
+      // Analyses are of a diff's own changesets, not of comparisons of two
+      // diffs.
+      if (!data.right || data.left !== data.right) {
+        continue;
+      }
+
+      // Asked for even before it renders, with the rest of the page's.
+      var changeset_id = String(data.right);
+      if (!scopes.hasOwnProperty(changeset_id)) {
+        queueScopes(changeset_id);
+      }
+
+      var rows = JX.DOM.scry(changeset, 'tr', 'context-target');
+      var waiting = [];
+      for (var jj = 0; jj < rows.length; jj++) {
+        if (!linkedRows.has(rows[jj]) &&
+            JX.DOM.scry(rows[jj], 'a', 'show-more').length) {
+          waiting.push(rows[jj]);
+        }
+      }
+      if (!waiting.length || !scopes[changeset_id]) {
+        continue;
+      }
+
+      for (var kk = 0; kk < waiting.length; kk++) {
+        linkedRows.add(waiting[kk]);
+        addScopeLinks(changeset, waiting[kk], changeset_id,
+          scopes[changeset_id]);
+      }
+    }
+    loadScopes(page_config);
+  }
+  statics.applyScopeLinks = applyScopeLinks;
+
+  // The innermost range that includes a line and some of the hidden lines
+  // from "first" to "last", or null. A function that ends right before
+  // hidden lines doesn't count: the class around it may.
+  function getInnermostRange(ranges, line, first, last) {
+    var best = null;
+    for (var ii = 0; ii < ranges.length; ii++) {
+      var range = ranges[ii];
+      if (range[0] <= line && line <= range[1] &&
+          range[0] <= last && range[1] >= first &&
+          (!best || range[1] - range[0] < best[1] - best[0])) {
+        best = range;
+      }
+    }
+    return best;
+  }
+
+  // Links that show the rest of the functions the lines next to a row of
+  // hidden lines are in: the one a gap starts in, and the one it ends in.
+  // Only functions the diff changes are listed, so the innermost listed
+  // one is what encloses a change, if anything does.
+  function addScopeLinks(changeset, row, changeset_id, by_side) {
+    var sides = [['N', 'new'], ['O', 'old']];
+    var hidden = null;
+    var ranges = null;
+    for (var ii = 0; ii < sides.length && !hidden; ii++) {
+      ranges = by_side[sides[ii][1]];
+      if (ranges && ranges.length) {
+        hidden = getHiddenLines(
+          row,
+          {changesetID: changeset_id, side: sides[ii][0]});
+      }
+    }
+    if (!hidden) {
+      return;
+    }
+
+    var last = hidden.first + hidden.len - 1;
+    var found = [
+      getInnermostRange(ranges, hidden.first - 1, hidden.first, last),
+      getInnermostRange(ranges, last + 1, hidden.first, last)
+    ];
+    var shown = [];
+    // Next to core's links, before anything else in their cell.
+    var links = JX.DOM.scry(row, 'a', 'show-more');
+    var after = links[links.length - 1];
+    var insert = function(node) {
+      after.parentNode.insertBefore(node, after.nextSibling);
+      after = node;
+    };
+    for (var jj = 0; jj < found.length; jj++) {
+      var range = found[jj];
+      if (!range || shown.indexOf(range) !== -1) {
+        continue;
+      }
+      shown.push(range);
+
+      var start = Math.max(range[0], hidden.first);
+      var end = Math.min(range[1], last);
+      if (end < start) {
+        continue;
+      }
+
+      insert(document.createTextNode(' \u2022 '));
+      insert(newScopeLink(
+        changeset,
+        row,
+        range[3],
+        hidden.top + '-' + hidden.len + '/' +
+          (hidden.top + start - hidden.first) + '-' + (end - start + 1)));
+    }
+  }
+
+  function newScopeLink(changeset, row, label, range) {
+    var link = JX.$N(
+      'a',
+      {href: '#', className: 'codenav-scope-link'},
+      label);
+    link.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      // Like core's links: the row is replaced by the lines, and by rows
+      // of links for what stays hidden around them.
+      JX.DiffChangeset.getForNode(changeset).loadContext(range, row);
+    });
+    return link;
+  }
+
+  // Changesets render lazily, and show more lines in new rows of links.
+  var scopeTimer = null;
+  new MutationObserver(function() {
+    if (scopeTimer === null) {
+      scopeTimer = setTimeout(function() {
+        scopeTimer = null;
+        applyScopeLinks();
+      }, 100);
+    }
+  }).observe(document.body, {childList: true, subtree: true});
+
+  JX.Stratcom.listen('quicksand-redraw', null, function(e) {
+    statics.pageID = e.getData().newResponseID;
+  });
+
   statics.seekHash = function() {
     var target = parseAnchor(window.location.hash);
     if (target) {
@@ -249,4 +503,5 @@ JX.behavior('codenav-reveal', function(config, statics) {
   window.addEventListener('keydown', stopSeeking);
 
   statics.seekHash();
+  applyScopeLinks();
 });

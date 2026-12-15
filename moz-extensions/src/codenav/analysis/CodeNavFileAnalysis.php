@@ -194,6 +194,24 @@ final class CodeNavFileAnalysis extends Phobject {
   }
 
   /**
+   * @return list<dict> Namespaces, classes, functions and lambdas, with the
+   *   keys "kind", "key" (null for lambdas and anonymous namespaces), "line"
+   *   and "endLine".
+   */
+  public function getScopes() {
+    $out = array();
+    foreach ($this->scopes as $row) {
+      $out[] = array(
+        'kind' => $this->getString($row[0]),
+        'key' => $this->getString($row[1]),
+        'line' => (int)$row[2],
+        'endLine' => (int)$row[3],
+      );
+    }
+    return $out;
+  }
+
+  /**
    * @return list<dict> Occurrences in position order, as returned by
    *   @{method:getOccurrence}.
    */

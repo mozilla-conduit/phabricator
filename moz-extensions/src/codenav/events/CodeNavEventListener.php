@@ -61,7 +61,16 @@ final class CodeNavEventListener extends PhabricatorEventListener {
     require_celerity_resource('phabricator-keyboard-shortcut');
 
     require_celerity_resource('codenav-css', 'moz-extensions');
-    Javelin::initBehavior('codenav-reveal', array(), 'moz-extensions');
+    Javelin::initBehavior(
+      'codenav-reveal',
+      array(
+        // Links that show all of a function the diff view hides part of,
+        // if diffs are analyzed.
+        'scopesURI' => $context->isAnalysisEnabled()
+          ? '/codenav/scopes/'
+          : null,
+      ),
+      'moz-extensions');
     Javelin::initBehavior(
       'codenav',
       array(

@@ -57,6 +57,13 @@ final class CodeNavAnalysisStorageTestCase extends PhabricatorTestCase {
       null,
       CodeNavAnalysisStorage::loadFileAnalysis(12345, 8, 'new'));
 
+    $this->assertEqual(
+      array(7 => true),
+      CodeNavAnalysisStorage::loadAnalyzedChangesetIDs(12345, array(7, 8)));
+    $this->assertEqual(
+      array(),
+      CodeNavAnalysisStorage::loadAnalyzedChangesetIDs(12346, array(7)));
+
     $all = CodeNavAnalysisStorage::loadAllFileAnalyses(12345);
     $this->assertEqual(array(7), array_keys($all));
     $sides = array_keys($all[7]);
