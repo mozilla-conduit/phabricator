@@ -67,3 +67,96 @@
 .codenav-popover-spinner {
   margin-right: 6px;
 }
+
+/* The first lines of the blocks around the top of the screen, kept in sight
+   while scrolling through a file (see behavior-codenav-reveal.js). Below
+   core's banner with the file's name. */
+.codenav-sticky {
+  position: fixed;
+  z-index: 5;
+  background: {$page.content};
+  border-bottom: 1px solid {$lightblueborder};
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+
+.codenav-sticky-line {
+  display: flex;
+  white-space: pre;
+  color: {$darkgreytext};
+  text-decoration: none;
+}
+
+/* More specific than core's underline for links on hover. */
+.device-desktop a.codenav-sticky-line:hover {
+  background: {$lightbluebackground};
+  text-decoration: none;
+}
+
+.codenav-sticky-number {
+  flex: none;
+  box-sizing: border-box;
+  padding: 1px 8px;
+  text-align: right;
+  color: {$lightgreytext};
+}
+
+.codenav-sticky-text {
+  flex: 1;
+  min-width: 0;
+  padding: 1px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* In rows of hidden lines, the first lines of the blocks the next shown
+   line is in (see behavior-codenav-reveal.js). In the side-by-side view
+   they fill core's context cells; in the unified one, they go below the
+   links. */
+.differential-diff td.show-context .codenav-context-text {
+  display: block;
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: {$darkgreytext};
+  text-decoration: none;
+}
+
+.differential-diff td.show-context-line .codenav-context-number {
+  text-align: right;
+}
+
+.codenav-context {
+  margin: 6px auto 0;
+  text-align: left;
+  max-width: 100%;
+}
+
+.codenav-context-line {
+  display: flex;
+  white-space: pre;
+  color: {$darkgreytext};
+  text-decoration: none;
+}
+
+.codenav-context-line .codenav-context-number {
+  flex: none;
+  width: 5em;
+  padding-right: 12px;
+  box-sizing: border-box;
+  text-align: right;
+  color: {$lightgreytext};
+}
+
+.codenav-context-line .codenav-context-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.device-desktop a.codenav-context-line:hover,
+.device-desktop td.show-context a.codenav-context-text:hover {
+  background: {$lightbluebackground};
+  text-decoration: none;
+}

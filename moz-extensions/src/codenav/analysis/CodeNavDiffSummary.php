@@ -21,7 +21,9 @@ final class CodeNavDiffSummary extends Phobject {
   // file analyses. Bump it when the analysis, the analyzer's output or the
   // stored form changes in a way that makes stored results wrong: results
   // in an older format are ignored, and "codenav-analyze" replaces them.
-  const FORMAT = 3;
+  // 4: scopes include statement blocks ("if", "for", ...), for the first
+  // lines of the blocks around a line.
+  const FORMAT = 4;
 
   const STATUS_OK = 'ok';
   const STATUS_PARTIAL = 'partial';

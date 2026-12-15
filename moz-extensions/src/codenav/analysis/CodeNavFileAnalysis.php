@@ -194,9 +194,10 @@ final class CodeNavFileAnalysis extends Phobject {
   }
 
   /**
-   * @return list<dict> Namespaces, classes, functions and lambdas, with the
-   *   keys "kind", "key" (null for lambdas and anonymous namespaces), "line"
-   *   and "endLine".
+   * @return list<dict> Namespaces, classes, functions, lambdas and
+   *   statement blocks (kind "block", e.g. an "if" or a loop), with the keys
+   *   "kind", "key" (null for lambdas, anonymous namespaces and blocks),
+   *   "line" and "endLine". Callers that want only some kinds filter them.
    */
   public function getScopes() {
     $out = array();

@@ -1147,7 +1147,10 @@ impl<'a> Walker<'a> {
                 self.pop();
             }
             "lambda_expression" => self.walk_lambda(node),
-            "for_range_loop" => self.walk_for_range(node),
+            "for_range_loop" => {
+                self.walk_for_range(node);
+                self.add_block_scope(node);
+            }
             "compound_statement" | "for_statement" | "if_statement" | "while_statement"
             | "switch_statement" | "catch_clause" | "do_statement" => {
                 self.push(Frame::new(FrameKind::Block));
@@ -1158,6 +1161,13 @@ impl<'a> Walker<'a> {
                 }
                 self.walk_children(node);
                 self.pop();
+                if node.kind() != "compound_statement" {
+                    self.add_block_scope(node);
+                }
+            }
+            "else_clause" | "case_statement" | "try_statement" => {
+                self.walk_children(node);
+                self.add_block_scope(node);
             }
             "identifier" | "field_identifier" | "type_identifier" | "namespace_identifier" => {
                 self.classify(node)
@@ -1167,6 +1177,37 @@ impl<'a> Walker<'a> {
     }
 
     // -- Scopes -------------------------------------------------------------
+
+    /// A statement that has a body, e.g. "if (a) {", as a scope of kind
+    /// "block", so a viewer can show the start of each block around a line.
+    /// An "if" ends with its own branch: an "else" is a block of its own,
+    /// starting at the "else". Likewise a "try" ends with its body, before
+    /// its "catch" blocks. In "else if", the "if" is the block: the
+    /// "else" would contain the rest of the chain, so a line in its last
+    /// branch would be in every branch before. Blocks on one line are left
+    /// out.
+    fn add_block_scope(&mut self, node: Node) {
+        if node.kind() == "else_clause"
+            && node.named_child(0).map(|c| c.kind()) == Some("if_statement")
+        {
+            return;
+        }
+        let end = match node.kind() {
+            "if_statement" => node.child_by_field_name("consequence").unwrap_or(node),
+            "try_statement" => node.child_by_field_name("body").unwrap_or(node),
+            _ => node,
+        };
+        let line = self.line(node);
+        let end_line = self.end_line(end);
+        if end_line > line {
+            self.scopes.push(Scope {
+                kind: "block".into(),
+                key: None,
+                line,
+                end_line,
+            });
+        }
+    }
 
     fn walk_namespace(&mut self, node: Node) {
         let name = node
@@ -2274,6 +2315,56 @@ mod tests {
     }
 
     const SAMPLE: &str = include_str!("../tests/fixtures/sample.cpp");
+
+    #[test]
+    fn blocks_are_scopes() {
+        let text = "void f(int a) {\n\
+                    \x20 if (a) {\n\
+                    \x20   g();\n\
+                    \x20 } else if (a > 1) {\n\
+                    \x20   h();\n\
+                    \x20 } else {\n\
+                    \x20   for (int i = 0; i < a; i++) {\n\
+                    \x20     switch (i) {\n\
+                    \x20       case 1:\n\
+                    \x20         g();\n\
+                    \x20         break;\n\
+                    \x20     }\n\
+                    \x20   }\n\
+                    \x20 }\n\
+                    \x20 if (a) g();\n\
+                    \x20 try {\n\
+                    \x20   g();\n\
+                    \x20 } catch (int e) {\n\
+                    \x20   h();\n\
+                    \x20 }\n\
+                    }\n";
+        let result = run(text, &Context::default());
+        let mut blocks: Vec<(u32, u32)> = result
+            .scopes
+            .iter()
+            .filter(|s| s.kind == "block")
+            .map(|s| (s.line, s.end_line))
+            .collect();
+        blocks.sort();
+        assert_eq!(
+            blocks,
+            vec![
+                // "if (a) {" ends with its branch.
+                (2, 4),
+                // "} else if (a > 1) {": only its own branch.
+                (4, 6),
+                // "} else {"
+                (6, 14),
+                (7, 13),
+                (8, 12),
+                (9, 11),
+                // "try {" ends with its body, before the "catch".
+                (16, 18),
+                (18, 20),
+            ]
+        );
+    }
 
     #[test]
     fn out_of_line_methods_get_qualified_names() {

@@ -6,7 +6,9 @@
 /**
  * Returns the functions and classes of analyzed changesets of a diff, so
  * the diff view can offer to show all of one where it hides part of it
- * (see @{class:CodeNavScopeRanges}).
+ * (see @{class:CodeNavScopeRanges}), and the first lines of their blocks,
+ * to keep those around the top of the screen in sight (see
+ * @{class:CodeNavBlockHeaders}).
  *
  * The diff view asks for many changesets at once, so a revision with many
  * files makes few requests.
@@ -83,12 +85,13 @@ final class CodeNavScopesController extends PhabricatorController {
     $out = array();
     foreach ($changesets as $changeset) {
       $changeset_id = (int)$changeset->getID();
-      $result = array('scopes' => array());
+      $result = array('scopes' => array(), 'headers' => array());
       if (isset($analyzed[$changeset_id])) {
         $result = $this->newResult($changeset, $diff_id);
       }
       $out[$changeset_id] = array(
         'scopes' => (object)$result['scopes'],
+        'headers' => (object)$result['headers'],
       );
     }
 
@@ -112,7 +115,7 @@ final class CodeNavScopesController extends PhabricatorController {
       }
     }
     if (!$sides) {
-      return array('scopes' => array());
+      return array('scopes' => array(), 'headers' => array());
     }
 
     id(new DifferentialHunkQuery())
@@ -127,6 +130,7 @@ final class CodeNavScopesController extends PhabricatorController {
 
     return array(
       'scopes' => CodeNavScopeRanges::newFromAnalyses($sides, $text),
+      'headers' => CodeNavBlockHeaders::newFromAnalyses($sides, $text),
     );
   }
 }
