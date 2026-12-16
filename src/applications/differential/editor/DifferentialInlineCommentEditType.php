@@ -45,36 +45,9 @@ final class DifferentialInlineCommentEditType
           implode(', ', $valid_keys)));
     }
 
-    $content = idx($value, 'content', '');
-    if (!is_string($content)) {
-      throw new Exception(
-        pht('Inline comment "content" must be a string.'));
-    }
-
-    $suggestion_text = idx($value, 'suggestionText');
-    if ($suggestion_text !== null && !is_string($suggestion_text)) {
-      throw new Exception(
-        pht('Inline comment "suggestionText" must be a string.'));
-    }
-
-    // An empty suggestion is valid (it deletes the commented lines), but it
-    // still needs "content": Phabricator treats an inline with no text and an
-    // empty suggestion as empty, and drops it. This can be allowed once
-    // https://bugzilla.mozilla.org/show_bug.cgi?id=2085149 is fixed.
-    if (!strlen($content) && !strlen((string)$suggestion_text)) {
-      throw new Exception(
-        pht(
-          'Inline comment must have a nonempty "content" or '.
-          '"suggestionText".'));
-    }
-
-    // The suggestion replaces whole lines, and is rendered with the lines
-    // after it appended directly, so it must end with a newline. The web UI
-    // starts from the original lines, which already end with one.
-    if (strlen((string)$suggestion_text) &&
-        !preg_match('/\n\z/', $suggestion_text)) {
-      $suggestion_text .= "\n";
-    }
+    $state = DifferentialInlineComment::newContentStateFromConduit(
+      idx($value, 'content', ''),
+      idx($value, 'suggestionText'));
 
     $reply_to = null;
     $reply_phid = idx($value, 'replyToCommentPHID');
@@ -107,8 +80,7 @@ final class DifferentialInlineCommentEditType
 
     return array(
       'location' => $location,
-      'content' => $content,
-      'suggestionText' => $suggestion_text,
+      'state' => $state,
       'replyTo' => $reply_to,
     );
   }
@@ -225,14 +197,7 @@ final class DifferentialInlineCommentEditType
       $inline->setReplyToCommentPHID($reply_to->getPHID());
     }
 
-    $state = $inline->getContentState()
-      ->setContentText($value['content']);
-    if ($value['suggestionText'] !== null) {
-      $state
-        ->setContentHasSuggestion(true)
-        ->setContentSuggestionText($value['suggestionText']);
-    }
-    $inline->setContentState($state);
+    $inline->setContentState($value['state']);
 
     // Like the web UI, the author's own inlines start out as "Done".
     if ($viewer->getPHID() == $revision->getAuthorPHID()) {
