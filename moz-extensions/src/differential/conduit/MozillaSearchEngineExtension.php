@@ -25,6 +25,8 @@ final class MozillaSearchEngineExtension
     return array(
       id(new MozillaExtraReviewerDataSearchEngineAttachment())
         ->setAttachmentKey('reviewers-extra'),
+      id(new MozillaDiffSummarySearchEngineAttachment())
+        ->setAttachmentKey('diff-summary'),
     );
   }
 }
