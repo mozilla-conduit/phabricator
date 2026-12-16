@@ -215,6 +215,9 @@ JX.install('DiffChangesetList', {
       label = pht('Hide or show all inline comments.');
       this._installKey('A', 'diff-vis', label, this._onkeyhideall);
 
+      label = pht('Hide or show bot inline comments.');
+      this._installKey('B', 'diff-vis', label, this._onkeyhidebots);
+
       label = pht('Show path in repository.');
       this._installKey('d', 'diff-nav', label, this._onkeyshowpath);
 
@@ -636,6 +639,15 @@ JX.install('DiffChangesetList', {
         this._toggleInlines('all');
       } else {
         this._toggleInlines('show');
+      }
+    },
+
+    _onkeyhidebots: function() {
+      var inlines = this._getInlinesByType();
+      if (inlines.visibleBots.length) {
+        this._toggleInlines('bots');
+      } else {
+        this._toggleInlines('showBots');
       }
     },
 
