@@ -365,8 +365,8 @@ final class DifferentialTransactionEditor
     switch ($xaction->getTransactionType()) {
       case DifferentialTransaction::TYPE_INLINE:
         $reply = $xaction->getComment()->getReplyToComment();
-        if ($reply && !$reply->getHasReplies()) {
-          $reply->setHasReplies(1)->save();
+        if ($reply) {
+          $reply->markHasReplies();
         }
         return;
     }
