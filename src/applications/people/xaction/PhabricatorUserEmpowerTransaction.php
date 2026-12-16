@@ -36,6 +36,16 @@ final class PhabricatorUserEmpowerTransaction
               'status as an administrator.'), $xaction);
       }
 
+      // Administrators can manage a bot's credentials, so a bot which is
+      // also an administrator would let them act as one another.
+      if ($new && $user->getIsSystemAgent()) {
+        $errors[] = $this->newInvalidError(
+          pht(
+            'A bot can not be made an administrator. Mark them as not a bot '.
+            'first.'),
+          $xaction);
+      }
+
       $is_admin = $actor->getIsAdmin();
       $is_omnipotent = $actor->isOmnipotent();
 

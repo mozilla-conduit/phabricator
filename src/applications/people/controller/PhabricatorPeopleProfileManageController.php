@@ -129,16 +129,18 @@ final class PhabricatorPeopleProfileManageController
     if ($user->getIsAdmin()) {
       $empower_icon = 'fa-arrow-circle-o-down';
       $empower_name = pht('Remove Administrator');
+      $can_empower = $can_admin;
     } else {
       $empower_icon = 'fa-arrow-circle-o-up';
       $empower_name = pht('Make Administrator');
+      $can_empower = $can_admin && !$user->getIsSystemAgent();
     }
 
     $curtain->addAction(
       id(new PhabricatorActionView())
         ->setIcon($empower_icon)
         ->setName($empower_name)
-        ->setDisabled(!$can_admin)
+        ->setDisabled(!$can_empower)
         ->setWorkflow(true)
         ->setHref($this->getApplicationURI('empower/'.$id.'/')));
 
