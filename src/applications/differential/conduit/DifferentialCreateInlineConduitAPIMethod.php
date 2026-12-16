@@ -39,6 +39,8 @@ final class DifferentialCreateInlineConduitAPIMethod
         'A file path was not provided.'),
       'ERR-BAD-FILE'     => pht(
         "Requested file doesn't exist in this revision."),
+      'ERR-BAD-CONTENT' => pht(
+        'The content is not valid.'),
     );
   }
 
@@ -100,11 +102,22 @@ final class DifferentialCreateInlineConduitAPIMethod
       throw new ConduitException('ERR-BAD-FILE');
     }
 
+    // Check the content the way differential.revision.edit does. An inline
+    // with no content would be saved, but never shown or submitted.
+    try {
+      $state = DifferentialInlineComment::newContentStateFromConduit(
+        $request->getValue('content'),
+        null);
+    } catch (Exception $ex) {
+      throw id(new ConduitException('ERR-BAD-CONTENT'))
+        ->setErrorDescription($ex->getMessage());
+    }
+
     $inline = id(new DifferentialInlineComment())
       ->setRevision($revision)
       ->setChangesetID($cid)
       ->setAuthorPHID($request->getUser()->getPHID())
-      ->setContent($request->getValue('content'))
+      ->setContentState($state)
       ->setIsNewFile((int)$request->getValue('isNewFile'))
       ->setLineNumber($request->getValue('lineNumber'))
       ->setLineLength($request->getValue('lineLength', 0))

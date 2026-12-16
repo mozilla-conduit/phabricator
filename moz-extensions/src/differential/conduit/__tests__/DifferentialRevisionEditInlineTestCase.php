@@ -709,6 +709,31 @@ EODIFF
     }
   }
 
+  public function testCreateInlineRejectsInvalidContent() {
+    $author = $this->generateNewTestUser();
+    $reviewer = $this->generateNewTestUser();
+    $revision = $this->newRevision($author);
+
+    $cases = array(
+      'empty' => array('content' => ''),
+      'not a string' => array('content' => array('Comment.')),
+    );
+    foreach ($cases as $label => $params) {
+      $caught = null;
+      try {
+        $this->createInline($reviewer, $params + array(
+          'revisionID' => $revision->getID(),
+        ));
+      } catch (ConduitException $ex) {
+        $caught = $ex;
+      }
+      $this->assertTrue($caught instanceof ConduitException, $label);
+      $this->assertEqual('ERR-BAD-CONTENT', $caught->getMessage(), $label);
+    }
+
+    $this->assertEqual(array(), $this->loadDrafts($revision));
+  }
+
   private function loadInlinesByID(PhabricatorUser $viewer, array $ids) {
     return id(new DifferentialDiffInlineCommentQuery())
       ->setViewer($viewer)
