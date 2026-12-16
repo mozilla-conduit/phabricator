@@ -71,8 +71,9 @@ final class PhabricatorPeopleBotController
             pht('They will no longer receive email.'),
             pht('They will not be subscribed to objects automatically when '.
                 'they act or are mentioned.'),
-            pht('Only administrators can edit their profile, settings and '.
-                'email addresses.'),
+            pht('Only administrators can edit their profile and settings.'),
+            pht('Administrators can manage their API tokens, SSH keys and '.
+                'VCS password, including existing ones.'),
           ))
         ->addSubmitButton(pht('Make Bot'));
     }
