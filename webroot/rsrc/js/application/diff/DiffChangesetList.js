@@ -1993,6 +1993,8 @@ JX.install('DiffChangesetList', {
       var hidden_bots = [];
       var hidden = [];
 
+      var inlines_by_phid = this._getInlinesByPHID();
+
       for (var ii = 0; ii < changesets.length; ii++) {
         var inlines = changesets[ii].getInlines();
         var inline;
@@ -2044,7 +2046,7 @@ JX.install('DiffChangesetList', {
           if (inline.isHidden()) {
             hidden.push(inline);
 
-            if (inline.isBot()) {
+            if (this._isBotThreadInline(inline, inlines_by_phid)) {
               hidden_bots.push(inline);
             }
 
@@ -2053,7 +2055,7 @@ JX.install('DiffChangesetList', {
 
           visible.push(inline);
 
-          if (inline.isBot()) {
+          if (this._isBotThreadInline(inline, inlines_by_phid)) {
             visible_bots.push(inline);
           }
 
@@ -2086,6 +2088,46 @@ JX.install('DiffChangesetList', {
         hidden: hidden
       };
 
+    },
+
+    _getInlinesByPHID: function() {
+      var changesets = this._changesets;
+      var inlines_by_phid = {};
+
+      for (var ii = 0; ii < changesets.length; ii++) {
+        var inlines = changesets[ii].getInlines();
+        for (var jj = 0; jj < inlines.length; jj++) {
+          var phid = inlines[jj].getPHID();
+          if (phid) {
+            inlines_by_phid[phid] = inlines[jj];
+          }
+        }
+      }
+
+      return inlines_by_phid;
+    },
+
+    _isBotThreadInline: function(inline, inlines_by_phid) {
+      // Replies in a thread a bot started are hidden and shown with the
+      // bot's inline, so walk up the chain of replies looking for a bot.
+      var seen = {};
+      var ancestor = inline;
+
+      while (ancestor) {
+        if (ancestor.isBot()) {
+          return true;
+        }
+
+        var reply_phid = ancestor.getReplyToCommentPHID();
+        if (!reply_phid || seen[reply_phid]) {
+          return false;
+        }
+
+        seen[reply_phid] = true;
+        ancestor = inlines_by_phid[reply_phid] || null;
+      }
+
+      return false;
     },
 
     _getUnsavedButton: function() {
