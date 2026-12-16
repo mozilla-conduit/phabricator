@@ -775,35 +775,88 @@ final class DifferentialMergeConflictStatusField
     }
 
     $dependencies = self::newCheckedDependencyPHIDs($value);
+    $viewer_key = $viewer->getCacheFragment();
 
     // Loading as the reader is the policy check: a diff inherits its
     // revision's view policy, so one belonging to a restricted revision does
     // not come back.
-    $diff_phids = idx($dependencies, 'diffPHIDs');
-    if ($diff_phids) {
-      $visible_diffs = id(new DifferentialDiffQuery())
-        ->setViewer($viewer)
-        ->withPHIDs($diff_phids)
-        ->execute();
-
-      if (count($visible_diffs) !== count($diff_phids)) {
-        return false;
-      }
+    $visible_diffs = self::loadForRequest(
+      'merge-conflict.visible-diff.'.$viewer_key.'.',
+      idx($dependencies, 'diffPHIDs'),
+      function (array $phids) use ($viewer) {
+        $diffs = id(new DifferentialDiffQuery())
+          ->setViewer($viewer)
+          ->withPHIDs($phids)
+          ->execute();
+        return self::newVisibilityMap($phids, $diffs);
+      });
+    if (in_array(false, $visible_diffs, true)) {
+      return false;
     }
 
-    $revision_phids = idx($dependencies, 'revisionPHIDs');
-    if ($revision_phids) {
-      $visible_revisions = id(new DifferentialRevisionQuery())
-        ->setViewer($viewer)
-        ->withPHIDs($revision_phids)
-        ->execute();
-
-      if (count($visible_revisions) !== count($revision_phids)) {
-        return false;
-      }
+    $visible_revisions = self::loadForRequest(
+      'merge-conflict.visible-revision.'.$viewer_key.'.',
+      idx($dependencies, 'revisionPHIDs'),
+      function (array $phids) use ($viewer) {
+        $revisions = id(new DifferentialRevisionQuery())
+          ->setViewer($viewer)
+          ->withPHIDs($phids)
+          ->execute();
+        return self::newVisibilityMap($phids, $revisions);
+      });
+    if (in_array(false, $visible_revisions, true)) {
+      return false;
     }
 
     return true;
+  }
+
+  private static function newVisibilityMap(array $phids, array $objects) {
+    $visible = mpull($objects, null, 'getPHID');
+
+    $map = array();
+    foreach ($phids as $phid) {
+      $map[$phid] = isset($visible[$phid]);
+    }
+    return $map;
+  }
+
+  /**
+   * Returns the value of each key from the request cache, loading the missing
+   * ones with `$load`, which must return a non-null value for each key it is
+   * given. The verdicts of the revisions of a stack depend on the same diffs
+   * and revisions, so a page of them loads each one once.
+   */
+  private static function loadForRequest(
+    string $prefix,
+    array $keys,
+    callable $load): array {
+
+    $cache = PhabricatorCaches::getRequestCache();
+
+    $values = array();
+    $missing = array();
+    foreach ($keys as $key) {
+      $value = $cache->getKey($prefix.$key);
+      if ($value === null) {
+        $missing[] = $key;
+      } else {
+        $values[$key] = $value;
+      }
+    }
+
+    if ($missing) {
+      $loaded = $load($missing);
+
+      $writes = array();
+      foreach ($missing as $key) {
+        $values[$key] = $loaded[$key];
+        $writes[$prefix.$key] = $loaded[$key];
+      }
+      $cache->setKeys($writes);
+    }
+
+    return $values;
   }
 
   /**
@@ -926,39 +979,52 @@ final class DifferentialMergeConflictStatusField
     // just because the reader cannot see a revision below it.
     $viewer = PhabricatorUser::getOmnipotentUser();
 
-    $checked_diffs = id(new DifferentialDiffQuery())
-      ->setViewer($viewer)
-      ->withPHIDs($checked_phids)
-      ->execute();
-    if (count($checked_diffs) !== count($checked_phids)) {
-      // A diff the verdict was computed from has gone away, so we cannot show
-      // that the verdict still holds.
+    $revision_ids = self::loadForRequest(
+      'merge-conflict.diff-revision.',
+      $checked_phids,
+      function (array $phids) use ($viewer) {
+        $diffs = id(new DifferentialDiffQuery())
+          ->setViewer($viewer)
+          ->withPHIDs($phids)
+          ->execute();
+        $diffs = mpull($diffs, null, 'getPHID');
+
+        $map = array();
+        foreach ($phids as $phid) {
+          $diff = idx($diffs, $phid);
+          $map[$phid] = $diff ? (int)$diff->getRevisionID() : 0;
+        }
+        return $map;
+      });
+    if (in_array(0, $revision_ids, true)) {
+      // A diff the verdict was computed from has gone away, or is no longer
+      // attached to a revision, so we cannot show that the verdict still
+      // holds.
       return true;
     }
 
-    $revision_ids = array_filter(mpull($checked_diffs, 'getRevisionID'));
-    if (count($revision_ids) !== count($checked_diffs)) {
-      // A diff the verdict was computed from is no longer attached to a
-      // revision, so there is nothing to compare it against.
-      return true;
-    }
+    $active_diff_phids = self::loadForRequest(
+      'merge-conflict.active-diff.',
+      array_values(array_unique($revision_ids)),
+      function (array $ids) use ($viewer) {
+        $revisions = id(new DifferentialRevisionQuery())
+          ->setViewer($viewer)
+          ->withIDs($ids)
+          ->needActiveDiffs(true)
+          ->execute();
+        $revisions = mpull($revisions, null, 'getID');
 
-    $revisions = id(new DifferentialRevisionQuery())
-      ->setViewer($viewer)
-      ->withIDs($revision_ids)
-      ->needActiveDiffs(true)
-      ->execute();
-    $revisions = mpull($revisions, null, 'getID');
+        $map = array();
+        foreach ($ids as $id) {
+          $revision = idx($revisions, $id);
+          $map[$id] = $revision ? (string)$revision->getActiveDiffPHID() : '';
+        }
+        return $map;
+      });
 
     $current_diff_phids = array();
-    foreach ($checked_diffs as $checked_diff) {
-      $revision = idx($revisions, $checked_diff->getRevisionID());
-      if (!$revision) {
-        continue;
-      }
-
-      $current_diff_phids[$checked_diff->getPHID()] =
-        $revision->getActiveDiffPHID();
+    foreach ($revision_ids as $diff_phid => $revision_id) {
+      $current_diff_phids[$diff_phid] = $active_diff_phids[$revision_id];
     }
 
     return self::isCheckedStackStaleForDiffs(
