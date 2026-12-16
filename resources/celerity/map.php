@@ -10,7 +10,7 @@ return array(
     'core.pkg.css' => '69647746',
     'core.pkg.js' => 'a9804cce',
     'differential.pkg.css' => 'b659c1f1',
-    'differential.pkg.js' => 'ac681f45',
+    'differential.pkg.js' => 'e6278ad9',
     'diffusion.pkg.css' => '42c75c37',
     'diffusion.pkg.js' => '78c9885d',
     'rsrc/css/MozillaMOTD.css' => '33958f24',
@@ -317,7 +317,7 @@ return array(
     'rsrc/js/application/dashboard/behavior-dashboard-query-panel-select.js' => '1e413dc9',
     'rsrc/js/application/dashboard/behavior-dashboard-tab-panel.js' => '0116d3e8',
     'rsrc/js/application/diff/DiffChangeset.js' => '0183504b',
-    'rsrc/js/application/diff/DiffChangesetList.js' => 'cc2c5de5',
+    'rsrc/js/application/diff/DiffChangesetList.js' => '4f0f1f89',
     'rsrc/js/application/diff/DiffInline.js' => '3dd4d31b',
     'rsrc/js/application/diff/DiffInlineContentState.js' => 'aa51efb4',
     'rsrc/js/application/diff/DiffPathView.js' => '8b48011f',
@@ -623,7 +623,7 @@ return array(
     'phabricator-core-css' => 'b3ebd90d',
     'phabricator-dashboard-css' => '5a205b9d',
     'phabricator-diff-changeset' => '0183504b',
-    'phabricator-diff-changeset-list' => 'cc2c5de5',
+    'phabricator-diff-changeset-list' => '4f0f1f89',
     'phabricator-diff-inline' => '3dd4d31b',
     'phabricator-diff-inline-content-state' => 'aa51efb4',
     'phabricator-diff-path-view' => '8b48011f',
@@ -1109,6 +1109,11 @@ return array(
     '4bcc1f78' => array(
       'javelin-install',
       'javelin-dom',
+    ),
+    '4f0f1f89' => array(
+      'javelin-install',
+      'phuix-button-view',
+      'phabricator-diff-tree-view',
     ),
     '4feea7d3' => array(
       'trigger-rule-control',
@@ -1612,11 +1617,6 @@ return array(
       'javelin-util',
       'javelin-workflow',
       'javelin-json',
-    ),
-    'cc2c5de5' => array(
-      'javelin-install',
-      'phuix-button-view',
-      'phabricator-diff-tree-view',
     ),
     'cef53b3e' => array(
       'javelin-install',
