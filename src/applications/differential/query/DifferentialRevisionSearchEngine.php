@@ -25,7 +25,9 @@ final class DifferentialRevisionSearchEngine
 
     // Only the Conduit fields of a revision read these.
     if ($this->isConduitSearch) {
-      $query->needStackGraphEdges(true);
+      $query
+        ->needDiffIDs(true)
+        ->needStackGraphEdges(true);
     }
 
     return $query;

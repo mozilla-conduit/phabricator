@@ -9,13 +9,20 @@ final class DifferentialRevisionSearchConduitAPIMethodTestCase
     );
   }
 
-  public function testStackGraph() {
+  public function testStackGraphAndDiffID() {
     $author = $this->generateNewTestUser();
 
     $base = $this->newRevision($author, array());
     $middle = $this->newRevision($author, array($base->getPHID()));
     $top = $this->newRevision($author, array($middle->getPHID()));
     $alone = $this->newRevision($author, array());
+
+    $this->editRevision($author, $base, array(
+      array(
+        'type' => 'update',
+        'value' => $this->newDiff($author)->getPHID(),
+      ),
+    ));
 
     $revisions = array($base, $middle, $top, $alone);
     $result = id(new ConduitCall(
@@ -35,7 +42,15 @@ final class DifferentialRevisionSearchConduitAPIMethodTestCase
     );
 
     foreach ($revisions as $revision) {
+      $revision = id(new DifferentialRevisionQuery())
+        ->setViewer($author)
+        ->withPHIDs(array($revision->getPHID()))
+        ->executeOne();
       $fields = $data[$revision->getPHID()];
+
+      $this->assertEqual(
+        (int)$revision->loadActiveDiff()->getID(),
+        (int)$fields['diffID']);
 
       $expect = ($revision->getPHID() === $alone->getPHID())
         ? array($alone->getPHID() => array())
@@ -121,6 +136,52 @@ final class DifferentialRevisionSearchConduitAPIMethodTestCase
     $this->assertEqual(
       0,
       $this->countWebSearchQueries($author, $stack, $edge_types));
+  }
+
+  public function testWebSearchLoadsNoDiffIDs() {
+    $author = $this->generateNewTestUser();
+    $stack = $this->newStack($author, 2);
+
+    $diff_ids = 'SELECT revisionID, id FROM';
+
+    $this->assertEqual(
+      1,
+      $this->countSearchQueries($author, $stack, $diff_ids));
+    $this->assertEqual(
+      0,
+      $this->countWebSearchQueries($author, $stack, $diff_ids));
+  }
+
+  public function testDiffIDWithoutLoadedDiffIDs() {
+    $author = $this->generateNewTestUser();
+    $revision = $this->newRevision($author, array());
+    $this->editRevision($author, $revision, array(
+      array(
+        'type' => 'update',
+        'value' => $this->newDiff($author)->getPHID(),
+      ),
+    ));
+
+    $revision = id(new DifferentialRevisionQuery())
+      ->setViewer($author)
+      ->withPHIDs(array($revision->getPHID()))
+      ->executeOne();
+    $fields = $revision->getFieldValuesForConduit();
+
+    $this->assertEqual(
+      (int)$revision->loadActiveDiff()->getID(),
+      (int)$fields['diffID']);
+  }
+
+  public function testSearchQueriesDoNotGrowWithStack() {
+    $author = $this->generateNewTestUser();
+    $short = $this->newStack($author, 2);
+    $long = $this->newStack($author, 4);
+    $this->countSearchQueries($author, $short);
+
+    $this->assertEqual(
+      $this->countSearchQueries($author, $short),
+      $this->countSearchQueries($author, $long));
   }
 
   private function newStack(PhabricatorUser $author, $size) {
@@ -262,6 +323,21 @@ EODIFF;
       ->setUnitStatus(DifferentialUnitStatus::UNIT_AUTO_SKIP)
       ->attachRevision(null)
       ->save();
+  }
+
+  private function editRevision(
+    PhabricatorUser $actor,
+    DifferentialRevision $revision,
+    array $xactions) {
+
+    return id(new ConduitCall(
+      'differential.revision.edit',
+      array(
+        'objectIdentifier' => $revision->getPHID(),
+        'transactions' => $xactions,
+      )))
+      ->setUser($actor)
+      ->execute();
   }
 
 }

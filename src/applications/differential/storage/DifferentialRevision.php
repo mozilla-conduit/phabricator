@@ -878,12 +878,20 @@ final class DifferentialRevision extends DifferentialDAO
       'status' => $status_info,
       'repositoryPHID' => $this->getRepositoryPHID(),
       'diffPHID' => $this->getActiveDiffPHID(),
-      'diffID' => $this->loadActiveDiff()->getID(),
+      'diffID' => $this->getActiveDiffIDForConduit(),
       'summary' => $this->getSummary(),
       'testPlan' => $this->getTestPlan(),
       'isDraft' => !$this->getShouldBroadcast(),
       'holdAsDraft' => (bool)$this->getHoldAsDraft(),
     );
+  }
+
+  private function getActiveDiffIDForConduit() {
+    if ($this->diffIDs !== self::ATTACHABLE && $this->diffIDs) {
+      return head($this->diffIDs);
+    }
+
+    return $this->loadActiveDiff()->getID();
   }
 
   private function loadStackGraphEdges() {
