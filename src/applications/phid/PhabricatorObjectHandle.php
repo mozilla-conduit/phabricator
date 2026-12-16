@@ -32,6 +32,7 @@ final class PhabricatorObjectHandle
   private $tokenIcon;
   private $commandLineObjectName;
   private $mailStampName;
+  private $isBot = false;
   private $capabilities = array();
 
   public function setIcon($icon) {
@@ -186,6 +187,15 @@ final class PhabricatorObjectHandle
 
   public function isDisabled() {
     return ($this->getAvailability() == self::AVAILABILITY_DISABLED);
+  }
+
+  public function setIsBot($is_bot) {
+    $this->isBot = $is_bot;
+    return $this;
+  }
+
+  public function getIsBot() {
+    return $this->isBot;
   }
 
   public function setStatus($status) {
