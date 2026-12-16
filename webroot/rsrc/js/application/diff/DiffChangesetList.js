@@ -1976,7 +1976,9 @@ JX.install('DiffChangesetList', {
       var visible_done = [];
       var visible_collapsed = [];
       var visible_ghosts = [];
+      var visible_bots = [];
       var visible = [];
+      var hidden_bots = [];
       var hidden = [];
 
       for (var ii = 0; ii < changesets.length; ii++) {
@@ -2029,10 +2031,19 @@ JX.install('DiffChangesetList', {
 
           if (inline.isHidden()) {
             hidden.push(inline);
+
+            if (inline.isBot()) {
+              hidden_bots.push(inline);
+            }
+
             continue;
           }
 
           visible.push(inline);
+
+          if (inline.isBot()) {
+            visible_bots.push(inline);
+          }
 
           if (inline.isDone()) {
             visible_done.push(inline);
@@ -2057,7 +2068,9 @@ JX.install('DiffChangesetList', {
         visibleDone: visible_done,
         visibleGhosts: visible_ghosts,
         visibleCollapsed: visible_collapsed,
+        visibleBots: visible_bots,
         visible: visible,
+        hiddenBots: hidden_bots,
         hidden: hidden
       };
 
@@ -2139,6 +2152,12 @@ JX.install('DiffChangesetList', {
           hideGhosts: {
             type: 'ghosts'
           },
+          hideBots: {
+            type: 'bots'
+          },
+          showBots: {
+            type: 'showBots'
+          },
           hideAll: {
             type: 'all'
           },
@@ -2196,6 +2215,14 @@ JX.install('DiffChangesetList', {
         .setName(pht('Hide Older Inlines'))
         .setDisabled(!inlines.visibleGhosts.length);
 
+      items.hideBots
+        .setName(pht('Hide Bot Inlines'))
+        .setDisabled(!inlines.visibleBots.length);
+
+      items.showBots
+        .setName(pht('Show Bot Inlines'))
+        .setDisabled(!inlines.hiddenBots.length);
+
       items.hideAll
         .setName(pht('Hide All Inlines'))
         .setDisabled(!inlines.visible.length);
@@ -2230,6 +2257,13 @@ JX.install('DiffChangesetList', {
           break;
         case 'ghosts':
           targets = inlines.visibleGhosts;
+          break;
+        case 'bots':
+          targets = inlines.visibleBots;
+          break;
+        case 'showBots':
+          targets = inlines.hiddenBots;
+          mode = false;
           break;
         case 'all':
           targets = inlines.visible;
