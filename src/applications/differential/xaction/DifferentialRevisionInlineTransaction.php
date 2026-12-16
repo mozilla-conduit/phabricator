@@ -38,13 +38,8 @@ final class DifferentialRevisionInlineTransaction
     $changeset = $data[$comment->getChangesetID()];
     $diff = $changeset->getDiff();
 
-    $is_done = false;
-    switch ($comment->getFixedState()) {
-      case PhabricatorInlineComment::STATE_DONE:
-      case PhabricatorInlineComment::STATE_UNDRAFT:
-        $is_done = true;
-        break;
-    }
+    $is_done = PhabricatorInlineComment::isFixedStateDone(
+      $comment->getFixedState());
 
     // "suggestionText" is null when there is no suggestion, so it can not be
     // confused with an empty suggestion, which deletes the commented lines.
