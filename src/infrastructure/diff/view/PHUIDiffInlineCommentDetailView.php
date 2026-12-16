@@ -59,6 +59,20 @@ final class PHUIDiffInlineCommentDetailView
     return $this->objectOwnerPHID;
   }
 
+  public function isAuthorBot() {
+    $inline = $this->getInlineComment();
+    if ($inline->getSyntheticAuthor()) {
+      return false;
+    }
+
+    $handle = idx($this->handles, $inline->getAuthorPHID());
+    if (!$handle) {
+      return false;
+    }
+
+    return (bool)$handle->getIsBot();
+  }
+
   public function getAnchorName() {
     $inline = $this->getInlineComment();
     if ($inline->getID()) {
@@ -431,6 +445,7 @@ final class PHUIDiffInlineCommentDetailView
       ->setMaximumGlyphs(96)
       ->truncateString($inline->getContent());
     $metadata['snippet'] = pht('%s: %s', $author, $snippet);
+    $metadata['isBot'] = $this->isAuthorBot();
 
     $metadata['menuItems'] = $menu_items;
 
