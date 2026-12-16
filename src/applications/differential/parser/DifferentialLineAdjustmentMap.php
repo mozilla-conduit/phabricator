@@ -67,6 +67,7 @@ final class DifferentialLineAdjustmentMap extends Phobject {
 
     $deleted = false;
     $offset = false;
+    $top_of_file = false;
     if (isset($nmap[$line])) {
       $line_range = $nmap[$line];
       if ($is_end) {
@@ -79,6 +80,7 @@ final class DifferentialLineAdjustmentMap extends Phobject {
         // compute the offset from the top of the block.
         if (!$is_end && $this->isInverse) {
           $offset = 1;
+          $top_of_file = ($to_line == 0);
           $cursor = $line - 1;
           while (isset($nmap[$cursor])) {
             $prev = $nmap[$cursor];
@@ -98,13 +100,21 @@ final class DifferentialLineAdjustmentMap extends Phobject {
         }
       }
       $line = $to_line;
-    } else {
+    } else if ($line != 0) {
+      // Line 0 is the position above the first line. It stays there unless
+      // the map adds lines at the top of the file.
       $line = $line + $this->finalOffset;
     }
 
     if ($this->nextMapInChain) {
       $chain = $this->nextMapInChain->mapLine($line, $is_end);
       list($chain_deleted, $chain_offset, $line) = $chain;
+      // A block at the top of the file is offset from line 0. When a later
+      // map adds lines at the top, line 0 maps to the first of those lines,
+      // so the block's first line lands on it rather than below it.
+      if ($top_of_file && $line > 0) {
+        $offset--;
+      }
       $deleted = ($deleted || $chain_deleted);
       if ($chain_offset !== false) {
         if ($offset === false) {

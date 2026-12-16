@@ -261,6 +261,56 @@ final class DifferentialAdjustmentMapTestCase
     $this->assertEqual($expect, $actual);
   }
 
+  public function testUnchangedAddUpdate() {
+    $diff1 = $this->loadHunks('add.diff');
+    $diff2 = $this->loadHunks('add.diff');
+
+    $map = DifferentialLineAdjustmentMap::newInverseMap(
+      DifferentialLineAdjustmentMap::newFromHunks($diff1));
+
+    $map->addMapToChain(
+        DifferentialLineAdjustmentMap::newFromHunks($diff2));
+
+    $actual = array();
+    $expect = array();
+    for ($ii = 1; $ii <= 26; $ii++) {
+      list($deleted, $offset, $line) = $map->mapLine($ii, false);
+      $actual[$ii] = array($deleted, $line + $offset);
+      $expect[$ii] = array(false, $ii);
+    }
+
+    $this->assertEqual($expect, $actual);
+  }
+
+  public function testRemovedAddUpdate() {
+    // The first diff adds two lines at the top of the file, the second diff
+    // drops them and inserts three lines after line 10.
+    $diff1 = $this->loadHunks('top.diff');
+    $diff2 = $this->loadHunks('insert.diff');
+
+    $map = DifferentialLineAdjustmentMap::newInverseMap(
+      DifferentialLineAdjustmentMap::newFromHunks($diff1));
+
+    $map->addMapToChain(
+        DifferentialLineAdjustmentMap::newFromHunks($diff2));
+
+    $actual = array();
+    $expect = array();
+    for ($ii = 1; $ii <= 28; $ii++) {
+      list($deleted, $offset, $line) = $map->mapLine($ii, false);
+      $actual[$ii] = array($deleted, $line + $offset);
+      if ($ii <= 2) {
+        $expect[$ii] = array(false, $ii);
+      } else if ($ii <= 12) {
+        $expect[$ii] = array(false, $ii - 2);
+      } else {
+        $expect[$ii] = array(false, $ii + 1);
+      }
+    }
+
+    $this->assertEqual($expect, $actual);
+  }
+
   public function testChainMaps() {
     // This test simulates porting inlines forward across a rebase.
     // Part 1 is the original diff.
