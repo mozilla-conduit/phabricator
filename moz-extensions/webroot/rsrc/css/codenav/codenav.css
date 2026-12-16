@@ -1,0 +1,162 @@
+/**
+ * @provides codenav-css
+ */
+
+/* Translucent, so the highlight works on added and removed lines and in
+   every theme. */
+.differential-diff span.codenav-related {
+  background-color: rgba(241, 196, 15, 0.25);
+  border-radius: 2px;
+}
+
+.differential-diff span.codenav-hover,
+.differential-diff span.codenav-open {
+  background-color: rgba(241, 196, 15, 0.5);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+/* A line a popover link went to, flashed so it's clear which one it is. */
+@keyframes codenav-reveal-flash {
+  from {
+    background-color: rgba(241, 196, 15, 0.5);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
+.differential-diff tr.codenav-reveal-flash > td {
+  animation: codenav-reveal-flash 2s ease-out;
+}
+
+/* The behavior limits the frame's height when the popover fits neither
+   above nor below the identifier. */
+.codenav-popover-frame {
+  overflow-y: auto;
+}
+
+/* Action items are one line by default, but titles and paths can be long. */
+.codenav-popover .phabricator-action-view-item {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.codenav-entry-title,
+.codenav-entry-detail {
+  display: block;
+}
+
+.codenav-entry-detail {
+  color: {$greytext};
+  font-size: {$smallerfontsize};
+}
+
+/* Symbols in titles and details, like code in the diff. Slightly smaller,
+   since monospace fonts look bigger than the text around them. */
+.codenav-popover code.codenav-symbol {
+  font-family: "Menlo", "Consolas", "Monaco", monospace;
+  font-size: 0.92em;
+}
+
+.codenav-popover-message {
+  padding: 8px 12px;
+  color: {$greytext};
+}
+
+.codenav-popover-spinner {
+  margin-right: 6px;
+}
+
+/* The first lines of the blocks around the top of the screen, kept in sight
+   while scrolling through a file (see behavior-codenav-reveal.js). Below
+   core's banner with the file's name. */
+.codenav-sticky {
+  position: fixed;
+  z-index: 5;
+  background: {$page.content};
+  border-bottom: 1px solid {$lightblueborder};
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+
+.codenav-sticky-line {
+  display: flex;
+  white-space: pre;
+  color: {$darkgreytext};
+  text-decoration: none;
+}
+
+/* More specific than core's underline for links on hover. */
+.device-desktop a.codenav-sticky-line:hover {
+  background: {$lightbluebackground};
+  text-decoration: none;
+}
+
+.codenav-sticky-number {
+  flex: none;
+  box-sizing: border-box;
+  padding: 1px 8px;
+  text-align: right;
+  color: {$lightgreytext};
+}
+
+.codenav-sticky-text {
+  flex: 1;
+  min-width: 0;
+  padding: 1px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* In rows of hidden lines, the first lines of the blocks the next shown
+   line is in (see behavior-codenav-reveal.js). In the side-by-side view
+   they fill core's context cells; in the unified one, they go below the
+   links. */
+.differential-diff td.show-context .codenav-context-text {
+  display: block;
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: {$darkgreytext};
+  text-decoration: none;
+}
+
+.differential-diff td.show-context-line .codenav-context-number {
+  text-align: right;
+}
+
+.codenav-context {
+  margin: 6px auto 0;
+  text-align: left;
+  max-width: 100%;
+}
+
+.codenav-context-line {
+  display: flex;
+  white-space: pre;
+  color: {$darkgreytext};
+  text-decoration: none;
+}
+
+.codenav-context-line .codenav-context-number {
+  flex: none;
+  width: 5em;
+  padding-right: 12px;
+  box-sizing: border-box;
+  text-align: right;
+  color: {$lightgreytext};
+}
+
+.codenav-context-line .codenav-context-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.device-desktop a.codenav-context-line:hover,
+.device-desktop td.show-context a.codenav-context-text:hover {
+  background: {$lightbluebackground};
+  text-decoration: none;
+}
