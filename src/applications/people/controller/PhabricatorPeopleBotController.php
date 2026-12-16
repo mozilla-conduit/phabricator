@@ -55,6 +55,11 @@ final class PhabricatorPeopleBotController
             'to log in to the web UI, receive email, and be subscribed to '.
             'objects automatically.',
             $username))
+        ->appendParagraph(
+          pht(
+            'Their API tokens, SSH keys and passwords will be revoked, so '.
+            'anything using them will stop working until new ones are '.
+            'created.'))
         ->addSubmitButton(pht('Remove Bot'));
     } else {
       $dialog

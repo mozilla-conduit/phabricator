@@ -22,6 +22,28 @@ final class PhabricatorUserSystemAgentTransaction
       // Bots can not load web sessions, but the sessions would work again if
       // the user was later marked as not a bot.
       id(new PhabricatorAuthSessionEngine())->terminateLoginSessions($object);
+    } else {
+      $this->revokeCredentials($object);
+    }
+  }
+
+  /**
+   * Revoke the API tokens, SSH keys and passwords of a user.
+   *
+   * Administrators can read and add a bot's credentials, so none of them may
+   * keep working once the user is no longer a bot.
+   */
+  public function revokeCredentials(PhabricatorUser $user) {
+    $revokers = array(
+      new PhabricatorAuthConduitTokenRevoker(),
+      new PhabricatorAuthSSHRevoker(),
+      new PhabricatorAuthPasswordRevoker(),
+    );
+
+    foreach ($revokers as $revoker) {
+      $revoker
+        ->setViewer(PhabricatorUser::getOmnipotentUser())
+        ->revokeCredentialsFrom($user);
     }
   }
 

@@ -44,6 +44,33 @@ final class PhabricatorUserSystemAgentTransactionTestCase
       pht('Marking a user as a bot should terminate their sessions.'));
   }
 
+  public function testMarkingUserAsBotKeepsCredentials() {
+    $admin = $this->generateNewTestAdmin();
+    $user = $this->generateNewTestUser();
+    $this->addCredentials($user);
+
+    $this->applySystemAgentTransaction($admin, $user, true);
+    $this->assertEqual(
+      array(1, 1, 1),
+      $this->countCredentials($user),
+      pht('Marking a user as a bot should keep their API token, SSH key '.
+          'and VCS password.'));
+  }
+
+  public function testMarkingBotAsNotBotRevokesCredentials() {
+    $admin = $this->generateNewTestAdmin();
+    $user = $this->generateNewTestUser();
+    $this->addCredentials($user);
+
+    $this->applySystemAgentTransaction($admin, $user, true);
+    $this->applySystemAgentTransaction($admin, $user, false);
+    $this->assertEqual(
+      array(0, 0, 0),
+      $this->countCredentials($user),
+      pht('Marking a bot as not a bot should revoke their API token, SSH '.
+          'key and VCS password.'));
+  }
+
   public function testNonAdminCanNotMarkUserAsBot() {
     $actor = $this->generateNewTestUser();
     $user = $this->generateNewTestUser();
@@ -140,6 +167,60 @@ final class PhabricatorUserSystemAgentTransactionTestCase
     $this->assertTrue(
       ($caught instanceof PhabricatorApplicationTransactionValidationException),
       pht('Applying the `user.bot` transaction should fail validation.'));
+  }
+
+  private function addCredentials(PhabricatorUser $user) {
+    PhabricatorConduitToken::initializeNewToken(
+      $user->getPHID(),
+      PhabricatorConduitToken::TYPE_STANDARD)->save();
+
+    $ssh_key = PhabricatorAuthSSHKey::initializeNewSSHKey($user, $user);
+    $xactions = array();
+    $xactions[] = $ssh_key->getApplicationTransactionTemplate()
+      ->setTransactionType(PhabricatorAuthSSHKeyTransaction::TYPE_NAME)
+      ->setNewValue('key');
+    $xactions[] = $ssh_key->getApplicationTransactionTemplate()
+      ->setTransactionType(PhabricatorAuthSSHKeyTransaction::TYPE_KEY)
+      ->setNewValue('ssh-rsa hunter2');
+    $ssh_key->getApplicationTransactionEditor()
+      ->setActor($user)
+      ->setContinueOnNoEffect(true)
+      ->setContinueOnMissingFields(true)
+      ->setContentSource($this->newContentSource())
+      ->applyTransactions($ssh_key, $xactions);
+
+    PhabricatorAuthPassword::initializeNewPassword(
+      $user,
+      PhabricatorAuthPassword::PASSWORD_TYPE_VCS)
+      ->setPassword(new PhutilOpaqueEnvelope('hunter2'), $user)
+      ->save();
+  }
+
+  /**
+   * Count the working API tokens, SSH keys and passwords of a user.
+   */
+  private function countCredentials(PhabricatorUser $user) {
+    $viewer = PhabricatorUser::getOmnipotentUser();
+    $phids = array($user->getPHID());
+
+    $tokens = id(new PhabricatorConduitTokenQuery())
+      ->setViewer($viewer)
+      ->withObjectPHIDs($phids)
+      ->execute();
+
+    $ssh_keys = id(new PhabricatorAuthSSHKeyQuery())
+      ->setViewer($viewer)
+      ->withObjectPHIDs($phids)
+      ->withIsActive(true)
+      ->execute();
+
+    $passwords = id(new PhabricatorAuthPasswordQuery())
+      ->setViewer($viewer)
+      ->withObjectPHIDs($phids)
+      ->withIsRevoked(false)
+      ->execute();
+
+    return array(count($tokens), count($ssh_keys), count($passwords));
   }
 
   private function loadSessions(PhabricatorUser $user) {
