@@ -36,6 +36,16 @@ final class PhabricatorUserSystemAgentTransaction
           $xaction);
       }
 
+      // Administrators can manage a bot's credentials, so marking an
+      // administrator as a bot would let other administrators act as them.
+      if ($new && $user->getIsAdmin()) {
+        $errors[] = $this->newInvalidError(
+          pht(
+            'An administrator can not be marked as a bot. Remove them as an '.
+            'administrator first.'),
+          $xaction);
+      }
+
       if ($new && $user->getIsMailingList()) {
         $errors[] = $this->newInvalidError(
           pht('A mailing list can not also be a bot.'),

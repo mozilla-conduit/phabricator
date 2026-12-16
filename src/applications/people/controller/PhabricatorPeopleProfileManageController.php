@@ -144,15 +144,19 @@ final class PhabricatorPeopleProfileManageController
 
     if ($user->getIsSystemAgent()) {
       $bot_name = pht('Remove Bot');
+      $can_bot = $can_admin;
     } else {
       $bot_name = pht('Make Bot');
+      $can_bot = $can_admin &&
+        !$user->getIsAdmin() &&
+        !$user->getIsMailingList();
     }
 
     $curtain->addAction(
       id(new PhabricatorActionView())
         ->setIcon('fa-desktop')
         ->setName($bot_name)
-        ->setDisabled(!$can_admin || $user->getIsMailingList())
+        ->setDisabled(!$can_bot)
         ->setWorkflow(true)
         ->setHref($this->getApplicationURI('bot/'.$id.'/')));
 

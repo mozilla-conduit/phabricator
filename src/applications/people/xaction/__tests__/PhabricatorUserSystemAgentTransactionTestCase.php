@@ -43,6 +43,16 @@ final class PhabricatorUserSystemAgentTransactionTestCase
       pht('An admin should not be able to mark their own account as a bot.'));
   }
 
+  public function testAdminCanNotBeMarkedAsBot() {
+    $admin = $this->generateNewTestAdmin();
+    $other_admin = $this->generateNewTestAdmin();
+
+    $this->assertValidationFails($admin, $other_admin, true);
+    $this->assertFalse(
+      (bool)$this->reloadUser($other_admin)->getIsSystemAgent(),
+      pht('An administrator should not be able to be marked as a bot.'));
+  }
+
   public function testMailingListCanNotBeMarkedAsBot() {
     $admin = $this->generateNewTestAdmin();
     $list = $this->generateNewTestUser();
