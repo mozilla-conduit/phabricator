@@ -20,6 +20,7 @@ final class DifferentialRevisionSearchEngine
       ->needFlags(true)
       ->needDrafts(true)
       ->needReviewers(true)
+      ->needDiffIDs(true)
       ->needStackGraphEdges(true);
   }
 
