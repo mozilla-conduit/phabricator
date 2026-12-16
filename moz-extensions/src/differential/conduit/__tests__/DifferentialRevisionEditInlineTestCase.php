@@ -457,6 +457,36 @@ EODIFF
         array($pending_phid, $explicit_phid)));
   }
 
+  public function testInlineDoneWithFirstReply() {
+    $author = $this->generateNewTestUser();
+    $reviewer = $this->generateNewTestUser();
+    $revision = $this->newRevision($author);
+
+    $parent_phid = $this->newReviewerInline($reviewer, $revision);
+    $this->assertEqual(
+      0,
+      (int)$this->loadInlineStorage($parent_phid)->getHasReplies());
+
+    // See T16847. The first reply to an inline must not undo marking it as
+    // done in the same edit.
+    $this->editTestRevision($author, $revision, array(
+      array(
+        'type' => 'inline',
+        'value' => array(
+          'replyToCommentPHID' => $parent_phid,
+          'content' => 'Fixed.',
+        ),
+      ),
+      $this->newInlineDoneTransaction($parent_phid, true),
+    ));
+
+    $parent = $this->loadInlineStorage($parent_phid);
+    $this->assertEqual(
+      PhabricatorInlineComment::STATE_DONE,
+      $parent->getFixedState());
+    $this->assertEqual(1, (int)$parent->getHasReplies());
+  }
+
   public function testInlineDoneSkipsUnchangedInlines() {
     $author = $this->generateNewTestUser();
     $reviewer = $this->generateNewTestUser();
