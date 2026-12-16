@@ -10,7 +10,7 @@ return array(
     'core.pkg.css' => '69647746',
     'core.pkg.js' => 'a9804cce',
     'differential.pkg.css' => 'b659c1f1',
-    'differential.pkg.js' => '84b4ced4',
+    'differential.pkg.js' => 'ac681f45',
     'diffusion.pkg.css' => '42c75c37',
     'diffusion.pkg.js' => '78c9885d',
     'rsrc/css/MozillaMOTD.css' => '33958f24',
@@ -318,7 +318,7 @@ return array(
     'rsrc/js/application/dashboard/behavior-dashboard-tab-panel.js' => '0116d3e8',
     'rsrc/js/application/diff/DiffChangeset.js' => '0183504b',
     'rsrc/js/application/diff/DiffChangesetList.js' => 'cc2c5de5',
-    'rsrc/js/application/diff/DiffInline.js' => '539d8173',
+    'rsrc/js/application/diff/DiffInline.js' => '3dd4d31b',
     'rsrc/js/application/diff/DiffInlineContentState.js' => 'aa51efb4',
     'rsrc/js/application/diff/DiffPathView.js' => '8b48011f',
     'rsrc/js/application/diff/DiffTreeView.js' => '5d83623b',
@@ -624,7 +624,7 @@ return array(
     'phabricator-dashboard-css' => '5a205b9d',
     'phabricator-diff-changeset' => '0183504b',
     'phabricator-diff-changeset-list' => 'cc2c5de5',
-    'phabricator-diff-inline' => '539d8173',
+    'phabricator-diff-inline' => '3dd4d31b',
     'phabricator-diff-inline-content-state' => 'aa51efb4',
     'phabricator-diff-path-view' => '8b48011f',
     'phabricator-diff-tree-view' => '5d83623b',
@@ -1039,6 +1039,10 @@ return array(
       'javelin-util',
       'javelin-magical-init',
     ),
+    '3dd4d31b' => array(
+      'javelin-dom',
+      'phabricator-diff-inline-content-state',
+    ),
     '407ee861' => array(
       'javelin-behavior',
       'javelin-uri',
@@ -1122,10 +1126,6 @@ return array(
       'javelin-install',
       'javelin-dom',
       'javelin-fx',
-    ),
-    '539d8173' => array(
-      'javelin-dom',
-      'phabricator-diff-inline-content-state',
     ),
     '541f81c3' => array(
       'javelin-install',
