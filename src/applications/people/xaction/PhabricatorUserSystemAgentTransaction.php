@@ -17,6 +17,14 @@ final class PhabricatorUserSystemAgentTransaction
     $object->setIsSystemAgent((int)$value);
   }
 
+  public function applyExternalEffects($object, $value) {
+    if ($value) {
+      // Bots can not load web sessions, but the sessions would work again if
+      // the user was later marked as not a bot.
+      id(new PhabricatorAuthSessionEngine())->terminateLoginSessions($object);
+    }
+  }
+
   public function validateTransactions($object, array $xactions) {
     $user = $object;
     $actor = $this->getActor();

@@ -24,6 +24,26 @@ final class PhabricatorUserSystemAgentTransactionTestCase
       pht('An admin should be able to mark a bot as not a bot.'));
   }
 
+  public function testMarkingUserAsBotTerminatesSessions() {
+    $admin = $this->generateNewTestAdmin();
+    $user = $this->generateNewTestUser();
+
+    id(new PhabricatorAuthSessionEngine())->establishSession(
+      PhabricatorAuthSession::TYPE_WEB,
+      $user->getPHID(),
+      false);
+    $this->assertEqual(
+      1,
+      count($this->loadSessions($user)),
+      pht('The user should have a web session before being marked as a bot.'));
+
+    $this->applySystemAgentTransaction($admin, $user, true);
+    $this->assertEqual(
+      0,
+      count($this->loadSessions($user)),
+      pht('Marking a user as a bot should terminate their sessions.'));
+  }
+
   public function testNonAdminCanNotMarkUserAsBot() {
     $actor = $this->generateNewTestUser();
     $user = $this->generateNewTestUser();
@@ -120,6 +140,13 @@ final class PhabricatorUserSystemAgentTransactionTestCase
     $this->assertTrue(
       ($caught instanceof PhabricatorApplicationTransactionValidationException),
       pht('Applying the `user.bot` transaction should fail validation.'));
+  }
+
+  private function loadSessions(PhabricatorUser $user) {
+    return id(new PhabricatorAuthSessionQuery())
+      ->setViewer(PhabricatorUser::getOmnipotentUser())
+      ->withIdentityPHIDs(array($user->getPHID()))
+      ->execute();
   }
 
   private function reloadUser(PhabricatorUser $user) {
