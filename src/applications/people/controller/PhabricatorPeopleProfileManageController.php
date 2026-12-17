@@ -142,6 +142,20 @@ final class PhabricatorPeopleProfileManageController
         ->setWorkflow(true)
         ->setHref($this->getApplicationURI('empower/'.$id.'/')));
 
+    if ($user->getIsSystemAgent()) {
+      $bot_name = pht('Remove Bot');
+    } else {
+      $bot_name = pht('Make Bot');
+    }
+
+    $curtain->addAction(
+      id(new PhabricatorActionView())
+        ->setIcon('fa-desktop')
+        ->setName($bot_name)
+        ->setDisabled(!$can_admin || $user->getIsMailingList())
+        ->setWorkflow(true)
+        ->setHref($this->getApplicationURI('bot/'.$id.'/')));
+
     $curtain->addAction(
       id(new PhabricatorActionView())
         ->setIcon('fa-tag')

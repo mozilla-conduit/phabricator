@@ -141,11 +141,12 @@ final class CelerityDefaultPostprocessor
       'sh-orangebackground'   => '#fbede1',
 
       // Shade Yellow
-      'sh-lightyellowborder'  => '#e9dbcd',
-      'sh-yellowborder'       => '#c9b8a8',
-      'sh-yellowicon'         => '#9b946e',
-      'sh-yellowtext'         => '#726f56',
-      'sh-yellowbackground'   => '#fdf3da',
+      'sh-lightyellowborder'      => '#e9dbcd',
+      'sh-yellowborder'           => '#c9b8a8',
+      'sh-yellowicon'             => '#9b946e',
+      'sh-yellowtext'             => '#726f56',
+      'sh-yellowbackground'       => '#fdf3da',
+      'sh-lightyellowbackground'  => '#fdf9e4',
 
       // Shade Green
       'sh-lightgreenborder'   => '#c6e6c7',

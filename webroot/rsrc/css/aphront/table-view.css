@@ -264,7 +264,7 @@ span.single-display-line-content {
 }
 
 .aphront-table-view tr.highlighted {
-  background: #fdf9e4;
+  background: {$sh-lightyellowbackground};
 }
 
 .aphront-table-view tr.alt-highlighted {

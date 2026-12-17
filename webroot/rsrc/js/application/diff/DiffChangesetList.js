@@ -215,6 +215,9 @@ JX.install('DiffChangesetList', {
       label = pht('Hide or show all inline comments.');
       this._installKey('A', 'diff-vis', label, this._onkeyhideall);
 
+      label = pht('Hide or show bot inline comments.');
+      this._installKey('B', 'diff-vis', label, this._onkeyhidebots);
+
       label = pht('Show path in repository.');
       this._installKey('d', 'diff-nav', label, this._onkeyshowpath);
 
@@ -636,6 +639,15 @@ JX.install('DiffChangesetList', {
         this._toggleInlines('all');
       } else {
         this._toggleInlines('show');
+      }
+    },
+
+    _onkeyhidebots: function() {
+      var inlines = this._getInlinesByType();
+      if (inlines.visibleBots.length) {
+        this._toggleInlines('bots');
+      } else {
+        this._toggleInlines('showBots');
       }
     },
 
@@ -1976,8 +1988,12 @@ JX.install('DiffChangesetList', {
       var visible_done = [];
       var visible_collapsed = [];
       var visible_ghosts = [];
+      var visible_bots = [];
       var visible = [];
+      var hidden_bots = [];
       var hidden = [];
+
+      var inlines_by_phid = this._getInlinesByPHID();
 
       for (var ii = 0; ii < changesets.length; ii++) {
         var inlines = changesets[ii].getInlines();
@@ -2029,10 +2045,19 @@ JX.install('DiffChangesetList', {
 
           if (inline.isHidden()) {
             hidden.push(inline);
+
+            if (this._isBotThreadInline(inline, inlines_by_phid)) {
+              hidden_bots.push(inline);
+            }
+
             continue;
           }
 
           visible.push(inline);
+
+          if (this._isBotThreadInline(inline, inlines_by_phid)) {
+            visible_bots.push(inline);
+          }
 
           if (inline.isDone()) {
             visible_done.push(inline);
@@ -2057,10 +2082,52 @@ JX.install('DiffChangesetList', {
         visibleDone: visible_done,
         visibleGhosts: visible_ghosts,
         visibleCollapsed: visible_collapsed,
+        visibleBots: visible_bots,
         visible: visible,
+        hiddenBots: hidden_bots,
         hidden: hidden
       };
 
+    },
+
+    _getInlinesByPHID: function() {
+      var changesets = this._changesets;
+      var inlines_by_phid = {};
+
+      for (var ii = 0; ii < changesets.length; ii++) {
+        var inlines = changesets[ii].getInlines();
+        for (var jj = 0; jj < inlines.length; jj++) {
+          var phid = inlines[jj].getPHID();
+          if (phid) {
+            inlines_by_phid[phid] = inlines[jj];
+          }
+        }
+      }
+
+      return inlines_by_phid;
+    },
+
+    _isBotThreadInline: function(inline, inlines_by_phid) {
+      // Replies in a thread a bot started are hidden and shown with the
+      // bot's inline, so walk up the chain of replies looking for a bot.
+      var seen = {};
+      var ancestor = inline;
+
+      while (ancestor) {
+        if (ancestor.isBot()) {
+          return true;
+        }
+
+        var reply_phid = ancestor.getReplyToCommentPHID();
+        if (!reply_phid || seen[reply_phid]) {
+          return false;
+        }
+
+        seen[reply_phid] = true;
+        ancestor = inlines_by_phid[reply_phid] || null;
+      }
+
+      return false;
     },
 
     _getUnsavedButton: function() {
@@ -2139,6 +2206,12 @@ JX.install('DiffChangesetList', {
           hideGhosts: {
             type: 'ghosts'
           },
+          hideBots: {
+            type: 'bots'
+          },
+          showBots: {
+            type: 'showBots'
+          },
           hideAll: {
             type: 'all'
           },
@@ -2196,6 +2269,14 @@ JX.install('DiffChangesetList', {
         .setName(pht('Hide Older Inlines'))
         .setDisabled(!inlines.visibleGhosts.length);
 
+      items.hideBots
+        .setName(pht('Hide Bot Inlines'))
+        .setDisabled(!inlines.visibleBots.length);
+
+      items.showBots
+        .setName(pht('Show Bot Inlines'))
+        .setDisabled(!inlines.hiddenBots.length);
+
       items.hideAll
         .setName(pht('Hide All Inlines'))
         .setDisabled(!inlines.visible.length);
@@ -2230,6 +2311,13 @@ JX.install('DiffChangesetList', {
           break;
         case 'ghosts':
           targets = inlines.visibleGhosts;
+          break;
+        case 'bots':
+          targets = inlines.visibleBots;
+          break;
+        case 'showBots':
+          targets = inlines.hiddenBots;
+          mode = false;
           break;
         case 'all':
           targets = inlines.visible;

@@ -9,8 +9,8 @@ return array(
   'names' => array(
     'core.pkg.css' => '69647746',
     'core.pkg.js' => 'a9804cce',
-    'differential.pkg.css' => '4f5e39bb',
-    'differential.pkg.js' => '84b4ced4',
+    'differential.pkg.css' => 'b659c1f1',
+    'differential.pkg.js' => '27597b2f',
     'diffusion.pkg.css' => '42c75c37',
     'diffusion.pkg.js' => '78c9885d',
     'rsrc/css/MozillaMOTD.css' => '33958f24',
@@ -44,7 +44,7 @@ return array(
     'rsrc/css/application/diff/diff-tree-view.css' => 'a6d427b3',
     'rsrc/css/application/diff/inline-comment-summary.css' => '81eb368d',
     'rsrc/css/application/differential/add-comment.css' => '7e5900d9',
-    'rsrc/css/application/differential/changeset-view.css' => 'f16652a7',
+    'rsrc/css/application/differential/changeset-view.css' => 'bf8f8f86',
     'rsrc/css/application/differential/core.css' => 'f91b0c56',
     'rsrc/css/application/differential/phui-inline-comment.css' => '2969fc99',
     'rsrc/css/application/differential/revision-comment.css' => '7dbc8d1d',
@@ -317,8 +317,8 @@ return array(
     'rsrc/js/application/dashboard/behavior-dashboard-query-panel-select.js' => '1e413dc9',
     'rsrc/js/application/dashboard/behavior-dashboard-tab-panel.js' => '0116d3e8',
     'rsrc/js/application/diff/DiffChangeset.js' => '0183504b',
-    'rsrc/js/application/diff/DiffChangesetList.js' => 'cc2c5de5',
-    'rsrc/js/application/diff/DiffInline.js' => '539d8173',
+    'rsrc/js/application/diff/DiffChangesetList.js' => '2a272f52',
+    'rsrc/js/application/diff/DiffInline.js' => '3dd4d31b',
     'rsrc/js/application/diff/DiffInlineContentState.js' => 'aa51efb4',
     'rsrc/js/application/diff/DiffPathView.js' => '8b48011f',
     'rsrc/js/application/diff/DiffTreeView.js' => '5d83623b',
@@ -457,7 +457,7 @@ return array(
     'conduit-api-css' => 'ce2cfc41',
     'config-options-css' => '16c920ae',
     'diff-tree-view-css' => 'a6d427b3',
-    'differential-changeset-view-css' => 'f16652a7',
+    'differential-changeset-view-css' => 'bf8f8f86',
     'differential-core-view-css' => 'f91b0c56',
     'differential-revision-add-comment-css' => '7e5900d9',
     'differential-revision-comment-css' => '7dbc8d1d',
@@ -623,8 +623,8 @@ return array(
     'phabricator-core-css' => 'b3ebd90d',
     'phabricator-dashboard-css' => '5a205b9d',
     'phabricator-diff-changeset' => '0183504b',
-    'phabricator-diff-changeset-list' => 'cc2c5de5',
-    'phabricator-diff-inline' => '539d8173',
+    'phabricator-diff-changeset-list' => '2a272f52',
+    'phabricator-diff-inline' => '3dd4d31b',
     'phabricator-diff-inline-content-state' => 'aa51efb4',
     'phabricator-diff-path-view' => '8b48011f',
     'phabricator-diff-tree-view' => '5d83623b',
@@ -945,6 +945,11 @@ return array(
       'javelin-install',
       'javelin-util',
     ),
+    '2a272f52' => array(
+      'javelin-install',
+      'phuix-button-view',
+      'phabricator-diff-tree-view',
+    ),
     '2bdadf1a' => array(
       'javelin-behavior',
       'javelin-dom',
@@ -1039,6 +1044,10 @@ return array(
       'javelin-util',
       'javelin-magical-init',
     ),
+    '3dd4d31b' => array(
+      'javelin-dom',
+      'phabricator-diff-inline-content-state',
+    ),
     '407ee861' => array(
       'javelin-behavior',
       'javelin-uri',
@@ -1122,10 +1131,6 @@ return array(
       'javelin-install',
       'javelin-dom',
       'javelin-fx',
-    ),
-    '539d8173' => array(
-      'javelin-dom',
-      'phabricator-diff-inline-content-state',
     ),
     '541f81c3' => array(
       'javelin-install',
@@ -1591,6 +1596,9 @@ return array(
     'bcec20f0' => array(
       'phui-theme-css',
     ),
+    'bf8f8f86' => array(
+      'phui-inline-comment-view-css',
+    ),
     'c03f2fb4' => array(
       'javelin-install',
     ),
@@ -1609,11 +1617,6 @@ return array(
       'javelin-util',
       'javelin-workflow',
       'javelin-json',
-    ),
-    'cc2c5de5' => array(
-      'javelin-install',
-      'phuix-button-view',
-      'phabricator-diff-tree-view',
     ),
     'cef53b3e' => array(
       'javelin-install',
@@ -1705,9 +1708,6 @@ return array(
     ),
     'ee77366f' => array(
       'aphront-dialog-view-css',
-    ),
-    'f16652a7' => array(
-      'phui-inline-comment-view-css',
     ),
     'f340a484' => array(
       'javelin-install',

@@ -212,6 +212,103 @@ abstract class PhabricatorTestCase extends PhutilTestCase {
     return $user;
   }
 
+  /**
+   * Saves a diff parsed from a raw unified diff. Without one, the diff adds a
+   * file named "fruit".
+   */
+  protected function generateNewTestDiff(
+    PhabricatorUser $author,
+    $raw_diff = null) {
+
+    if ($raw_diff === null) {
+      $raw_diff = <<<EODIFF
+diff --git a/fruit b/fruit
+new file mode 100644
+index 0000000..1c0f49d
+--- /dev/null
++++ b/fruit
+@@ -0,0 +1 @@
++apple
+EODIFF;
+    }
+
+    $changes = id(new ArcanistDiffParser())->parseDiff($raw_diff);
+
+    return DifferentialDiff::newFromRawChanges($author, $changes)
+      ->setLintStatus(DifferentialLintStatus::LINT_AUTO_SKIP)
+      ->setUnitStatus(DifferentialUnitStatus::UNIT_AUTO_SKIP)
+      ->attachRevision(null)
+      ->save();
+  }
+
+  /**
+   * Creates a revision through `differential.revision.edit`. Pass a diff to
+   * use instead of the default one, and any transactions to apply on top of
+   * the update, title and test plan.
+   */
+  protected function generateNewTestRevision(
+    PhabricatorUser $author,
+    ?DifferentialDiff $diff = null,
+    array $xactions = array()) {
+
+    if (!$diff) {
+      $diff = $this->generateNewTestDiff($author);
+    }
+
+    $xactions = array_merge(
+      array(
+        array(
+          'type' => 'update',
+          'value' => $diff->getPHID(),
+        ),
+        array(
+          'type' => 'title',
+          'value' => pht('Fruit'),
+        ),
+        array(
+          'type' => 'testPlan',
+          'value' => pht('Ate it.'),
+        ),
+      ),
+      $xactions);
+
+    $result = id(new ConduitCall(
+      'differential.revision.edit',
+      array(
+        'transactions' => $xactions,
+      )))
+      ->setUser($author)
+      ->execute();
+
+    return $this->loadTestRevision($author, $result['object']['phid']);
+  }
+
+  /**
+   * Applies transactions to a revision through `differential.revision.edit`
+   * and returns the Conduit result.
+   */
+  protected function editTestRevision(
+    PhabricatorUser $actor,
+    DifferentialRevision $revision,
+    array $xactions) {
+
+    return id(new ConduitCall(
+      'differential.revision.edit',
+      array(
+        'objectIdentifier' => $revision->getPHID(),
+        'transactions' => $xactions,
+      )))
+      ->setUser($actor)
+      ->execute();
+  }
+
+  protected function loadTestRevision(PhabricatorUser $viewer, $phid) {
+    return id(new DifferentialRevisionQuery())
+      ->setViewer($viewer)
+      ->withPHIDs(array($phid))
+      ->executeOne();
+  }
+
 
   /**
    * Throws unless tests are currently executing. This method can be used to

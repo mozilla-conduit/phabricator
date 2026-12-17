@@ -38,6 +38,7 @@ JX.install('DiffInline', {
     _isEditing: false,
     _isNew: false,
     _isSynthetic: false,
+    _isBot: false,
     _isHidden: false,
 
     _editRow: null,
@@ -88,6 +89,7 @@ JX.install('DiffInline', {
       this._isFixed = data.isFixed;
       this._isGhost = data.isGhost;
       this._isSynthetic = data.isSynthetic;
+      this._isBot = data.isBot || false;
       this._isDraftDone = data.isDraftDone;
 
       this._changesetID = data.changesetID;
@@ -138,6 +140,10 @@ JX.install('DiffInline', {
 
     isSynthetic: function() {
       return this._isSynthetic;
+    },
+
+    isBot: function() {
+      return this._isBot;
     },
 
     isDraftDone: function() {

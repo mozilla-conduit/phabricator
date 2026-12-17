@@ -329,6 +329,8 @@ final class DifferentialChangesetListView extends AphrontView {
         'Hide "Done" Inlines' => pht('Hide "Done" Inlines'),
         'Hide Collapsed Inlines' => pht('Hide Collapsed Inlines'),
         'Hide Older Inlines' => pht('Hide Older Inlines'),
+        'Hide Bot Inlines' => pht('Hide Bot Inlines'),
+        'Show Bot Inlines' => pht('Show Bot Inlines'),
         'Hide All Inlines' => pht('Hide All Inlines'),
         'Show All Inlines' => pht('Show All Inlines'),
 
@@ -337,6 +339,8 @@ final class DifferentialChangesetListView extends AphrontView {
 
         'Hide or show all inline comments.' =>
           pht('Hide or show all inline comments.'),
+        'Hide or show bot inline comments.' =>
+          pht('Hide or show bot inline comments.'),
 
         'Finish editing inline comments before changing display modes.' =>
           pht('Finish editing inline comments before changing display modes.'),
