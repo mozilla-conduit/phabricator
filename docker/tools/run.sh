@@ -71,6 +71,11 @@ esac
 
 case "$command" in
     test)
+        # The full run also checks the Mercurial extension against the
+        # Mercurial installed in the image.
+        if [ "$#" -eq 0 ]; then
+            python3 -m unittest discover --start-directory /src/hgext/tests
+        fi
         run_tests "$@"
         ;;
     lint)
