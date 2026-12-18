@@ -54,20 +54,33 @@ final class PhabricatorWorkerActiveTask extends PhabricatorWorkerTask {
   }
 
   public function forceSaveWithoutLease() {
-    $is_new = !$this->getID();
-    if ($is_new) {
-      $this->failureCount = 0;
+    if ($this->getID()) {
+      return parent::save();
     }
 
-    if ($is_new) {
+    $this->failureCount = 0;
+
+    // The data, the ID and the task are written in one transaction, so that
+    // there is one commit to wait for.
+    $this->openTransaction();
+    try {
       $data = new PhabricatorWorkerTaskData();
       $data->setData($this->getData());
       $data->save();
 
       $this->setDataID($data->getID());
-    }
 
-    return parent::save();
+      parent::save();
+    } catch (Throwable $ex) {
+      // A lost connection has already ended the transaction.
+      if ($this->establishConnection('w')->isInsideTransaction()) {
+        $this->killTransaction();
+      }
+      throw $ex;
+    }
+    $this->saveTransaction();
+
+    return $this;
   }
 
   protected function checkLease() {
