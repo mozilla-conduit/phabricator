@@ -1245,11 +1245,20 @@ final class DifferentialTransactionEditor
         $hash);
     }
 
-    queryfx(
+    // Deleting nothing still locks the gap where the rows of a new revision
+    // go, which can deadlock revisions created at the same time.
+    $has_hashes = queryfx_one(
       $conn_w,
-      'DELETE FROM %T WHERE revisionID = %d',
+      'SELECT 1 FROM %T WHERE revisionID = %d LIMIT 1',
       ArcanistDifferentialRevisionHash::TABLE_NAME,
       $revision->getID());
+    if ($has_hashes) {
+      queryfx(
+        $conn_w,
+        'DELETE FROM %T WHERE revisionID = %d',
+        ArcanistDifferentialRevisionHash::TABLE_NAME,
+        $revision->getID());
+    }
 
     if ($sql) {
       queryfx(
