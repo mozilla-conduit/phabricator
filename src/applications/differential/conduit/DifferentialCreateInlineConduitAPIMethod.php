@@ -136,6 +136,11 @@ final class DifferentialCreateInlineConduitAPIMethod
     // synchronizing the draft engine marks the revision as having a draft.
     $inline->setCommittedContentState($inline->getContentState());
 
+    // The web UI marks the inlines of the revision's author as done.
+    if ($viewer->getPHID() === $revision->getAuthorPHID()) {
+      $inline->setFixedState(PhabricatorInlineComment::STATE_DRAFT);
+    }
+
     $inline->openTransaction();
       $inline->save();
 

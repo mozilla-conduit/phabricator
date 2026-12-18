@@ -863,6 +863,33 @@ EODIFF
     $this->assertEqual(array(), $this->loadDrafts($revision));
   }
 
+  public function testCreateInlineMarksTheAuthorsInlinesDone() {
+    $author = $this->generateNewTestUser();
+    $reviewer = $this->generateNewTestUser();
+    $revision = $this->newRevision($author);
+
+    foreach (array($author, $reviewer) as $viewer) {
+      $this->createInline($viewer, array(
+        'revisionID' => $revision->getID(),
+      ));
+      id(new ConduitCall('differential.createcomment', array(
+        'revision_id' => $revision->getID(),
+        'message' => 'Reviewed.',
+        'attach_inlines' => true,
+      )))
+        ->setUser($viewer)
+        ->execute();
+    }
+
+    // As in the web UI, the author's own inline is done once published.
+    $done = array();
+    foreach ($this->loadInlines($author, $revision) as $inline) {
+      $done[$inline['authorPHID']] = $inline['fields']['isDone'];
+    }
+    $this->assertEqual(true, $done[$author->getPHID()]);
+    $this->assertEqual(false, $done[$reviewer->getPHID()]);
+  }
+
   private function normalizeContentState(
     PhabricatorInlineCommentContentState $state) {
 
