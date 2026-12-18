@@ -82,8 +82,9 @@ class SentryLoggerPlugin extends Phobject {
 
   public static function filter_headers($headers) {
     // Take the CSRF header's name from `AphrontRequest`, so it can't drift.
+    // The proxy headers carry the client's IP address.
     $fields_re = sprintf(
-      '/^(Cookie|%s)$/i',
+      '/^(Cookie|X-Forwarded-For|X-Real-IP|%s)$/i',
       preg_quote(AphrontRequest::getCSRFHeaderName(), '/'));
 
     return self::filter_values($headers, $fields_re);
@@ -158,6 +159,17 @@ class SentryLoggerPlugin extends Phobject {
       'dsn' => $sentry_dsn,
       'before_send' => $before_send,
       'default_integrations' => false,
+      // Collect roughly what SDK 4 did with `send_default_pii` off: no IP
+      // address or cookies, which SDK 5 collects by default. No integration
+      // here sends AI, database or queue data; this keeps it so if one does.
+      'data_collection' => array(
+        'user_info' => false,
+        'cookies' => array('mode' => 'off'),
+        'http_bodies' => array('incomingRequest'),
+        'gen_ai' => array('inputs' => false, 'outputs' => false),
+        'database_query_data' => false,
+        'queues' => false,
+      ),
       'integrations' => array(
         new Sentry\Integration\RequestIntegration(),
         new Sentry\Integration\EnvironmentIntegration(),
