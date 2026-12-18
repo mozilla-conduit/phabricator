@@ -64,21 +64,25 @@ final class SentryLoggerPluginTestCase extends PhabricatorTestCase {
       pht('`filter_values()` should mask matching keys at any depth.'));
   }
 
-  public function testFilterHeadersMasksCSRFHeaderAndCookie() {
+  public function testFilterHeadersMasksCSRFCookieAndIPHeaders() {
     // Sentry sends each header as a list of values.
     $this->assertEqual(
       array(
         'X-Phabricator-Csrf' => '********',
         'cookie' => '********',
+        'X-Forwarded-For' => '********',
+        'x-real-ip' => '********',
         'Accept' => array('*/*'),
       ),
       SentryLoggerPlugin::filter_headers(
         array(
           'X-Phabricator-Csrf' => array('secret'),
           'cookie' => array('phsid=secret'),
+          'X-Forwarded-For' => array('192.0.2.1'),
+          'x-real-ip' => array('192.0.2.1'),
           'Accept' => array('*/*'),
         )),
-      pht('`filter_headers()` should mask the CSRF header and cookies.'));
+      pht('`filter_headers()` should mask the CSRF, cookie and IP headers.'));
   }
 
 }
