@@ -30,6 +30,16 @@ class DifferentialBugzillaBugIDValidator extends Phobject {
       return $errors;
     }
 
+    // A request that creates several revisions for one bug asks BMO once.
+    // The answer is kept for a minute only, as a daemon runs for much longer
+    // than a request and the user can lose access to the bug.
+    static $visible_key = null;
+    static $visible_until = 0;
+    $key = $bug_id.' '.$account_phid;
+    if ($key === $visible_key && PhabricatorTime::getNow() < $visible_until) {
+      return $errors;
+    }
+
     // Make a request to BMO to ensure the bug exists and user can see it
 
     // Check to see if the user is an admin; if so, don't validate bug existence
@@ -95,6 +105,10 @@ class DifferentialBugzillaBugIDValidator extends Phobject {
         // Any other result is invalid and should raise an error
         if($json['result'] != '1') {
           $errors[] = pht('Bugzilla Bug ID:  You do not have permission to view this bug or the bug does not exist.');
+        } else {
+          $visible_key = $key;
+          $visible_until = PhabricatorTime::getNow() +
+            phutil_units('1 minute in seconds');
         }
 
         // Everything is good!  Return empty error array
