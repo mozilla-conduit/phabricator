@@ -1,8 +1,8 @@
 <?php
 
 /*
- * feed.for_email.status equivalent for feed.for_email.query_id: returns the
- * feed story ID to start paging from rather than a chronologicalKey.
+ * Returns the feed story ID that feed.for_email.query_id should start paging
+ * from.
  */
 
 final class FeedForEmailStatusIDAPIMethod extends ConduitAPIMethod {

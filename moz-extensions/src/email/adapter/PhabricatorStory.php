@@ -26,35 +26,11 @@ class PhabricatorStory {
     return PhabricatorEnv::getProductionURI($link);
   }
 
-  public static function queryStories(PhabricatorUserStore $userStore, int $limit, ?int $sinceKey): StoryQueryResult {
-    $pager = (new AphrontCursorPagerView())
-      ->setPageSize($limit);
-
-    if ($sinceKey) {
-      $pager->setAfterID($sinceKey);
-    }
-
-    $rawStories = (new PhabricatorFeedQuery())
-      ->setOrder('oldest')
-      ->setViewer(PhabricatorUser::getOmnipotentUser())
-      ->executeWithCursorPager($pager);
-
-    $lastStory = end($rawStories);
-    if ($lastStory) {
-      $lastKey = $lastStory->getStoryData()->getChronologicalKey();
-    } else {
-      $lastKey = $sinceKey;
-    }
-
-    return new StoryQueryResult($lastKey, self::buildStories($userStore, $rawStories));
-  }
-
   /**
-   * Same as queryStories(), but pages off the sequential feed_storydata.id
-   * instead of the chronologicalKey. See PhabricatorFeedEmailIDQuery for why:
-   * an id cursor cannot be wedged by a story that has become unloadable.
+   * Pages off the sequential feed_storydata.id. See PhabricatorFeedEmailIDQuery
+   * for why: an id cursor cannot be wedged by a story that has become unloadable.
    */
-  public static function queryStoriesByID(PhabricatorUserStore $userStore, int $limit, ?int $afterID): StoryIDQueryResult {
+  public static function queryStories(PhabricatorUserStore $userStore, int $limit, ?int $afterID): StoryQueryResult {
     $query = (new PhabricatorFeedEmailIDQuery())
       ->setOrder('oldest')
       ->setViewer(PhabricatorUser::getOmnipotentUser())
@@ -77,14 +53,6 @@ class PhabricatorStory {
       $lastID = $afterID ?? 0;
     }
 
-    return new StoryIDQueryResult($lastID, self::buildStories($userStore, $rawStories));
-  }
-
-  /**
-   * @param PhabricatorFeedStory[] $rawStories
-   * @return PhabricatorStory[]
-   */
-  private static function buildStories(PhabricatorUserStore $userStore, array $rawStories): array {
     /** @var PhabricatorStoryBuilder[] $builders */
     $builders = [];
     $revisionPHIDs = [];
@@ -118,7 +86,7 @@ class PhabricatorStory {
 
     if (!$builders) {
       // No stories were relevant
-      return [];
+      return new StoryQueryResult($lastID, []);
     }
 
     $rawRevisions = (new DifferentialRevisionQuery())
@@ -150,7 +118,7 @@ class PhabricatorStory {
     });
     if (empty($builders)) {
       // All new stories were for "draft" revisions
-      return [];
+      return new StoryQueryResult($lastID, []);
     }
 
     $rawUsers = $userStore->queryAll($actorPHIDs);
@@ -165,6 +133,6 @@ class PhabricatorStory {
       }
     }
 
-    return $stories;
+    return new StoryQueryResult($lastID, $stories);
   }
 }
