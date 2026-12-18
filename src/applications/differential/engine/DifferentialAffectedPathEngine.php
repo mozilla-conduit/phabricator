@@ -54,11 +54,16 @@ final class DifferentialAffectedPathEngine
         $revision->getID());
     }
 
-    queryfx(
+    // Deleting nothing still locks the gap where the rows of a new revision
+    // go, which can deadlock revisions created at the same time.
+    $has_paths = queryfx_one(
       $conn,
-      'DELETE FROM %R WHERE revisionID = %d',
+      'SELECT 1 FROM %R WHERE revisionID = %d LIMIT 1',
       $table,
       $revision->getID());
+    if ($has_paths) {
+      $this->destroyAffectedPaths();
+    }
     if ($sql) {
       foreach (PhabricatorLiskDAO::chunkSQL($sql) as $chunk) {
         queryfx(
