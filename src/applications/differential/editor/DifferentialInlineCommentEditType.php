@@ -5,6 +5,7 @@
  *
  * The value mirrors the "inline" transactions returned by "transaction.search"
  * so callers can read and write inline comments with the same shape.
+ * "differential.editdrafts" reads the same value to save a draft instead.
  */
 final class DifferentialInlineCommentEditType
   extends PhabricatorEditType {
