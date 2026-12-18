@@ -2,16 +2,17 @@
 
 
 class StoryQueryResult {
-  public string $lastKey;
+  /** feed_storydata.id of the last story examined */
+  public int $lastID;
   /** @var PhabricatorStory[] */
   public array $stories;
 
   /**
-   * @param string $lastKey
+   * @param int $lastID
    * @param PhabricatorStory[] $stories
    */
-  public function __construct(string $lastKey, array $stories) {
-    $this->lastKey = $lastKey;
+  public function __construct(int $lastID, array $stories) {
+    $this->lastID = $lastID;
     $this->stories = $stories;
   }
 

@@ -1,11 +1,12 @@
 <?php
 
 /*
- * This file is a subclass of src/applications/feed/conduit/FeedQueryConduitAPIMethod.php
- * that was needed to give the ability to filter transactions based on ID values.
+ * Queries feed stories, paging by feed story ID.
  */
 
-final class FeedQueryIDConduitAPIMethod extends FeedQueryConduitAPIMethod {
+final class FeedQueryIDConduitAPIMethod extends FeedConduitAPIMethod {
+
+  private const VIEW_TYPES = array('data', 'html', 'html-summary', 'text');
 
   public function getAPIMethodName() {
     return 'feed.query_id';
@@ -13,6 +14,10 @@ final class FeedQueryIDConduitAPIMethod extends FeedQueryConduitAPIMethod {
 
   public function getMethodStatus() {
     return self::METHOD_STATUS_UNSTABLE;
+  }
+
+  public function getMethodDescription() {
+    return pht('Query the feed for stories, paging by feed story ID');
   }
 
   private function getDefaultLimit() {
@@ -24,8 +29,21 @@ final class FeedQueryIDConduitAPIMethod extends FeedQueryConduitAPIMethod {
       'limit' => 'optional int (default '.$this->getDefaultLimit().')',
       'after' => 'optional int',
       'before' => 'optional int',
-      'view' => 'optional string (data, html, html-summary, text)',
+      'view' => 'optional string ('.implode(', ', self::VIEW_TYPES).')',
     );
+  }
+
+  protected function defineErrorTypes() {
+    return array(
+      'ERR-UNKNOWN-TYPE' =>
+        pht(
+          'Unsupported view type, possibles are: %s',
+          implode(', ', self::VIEW_TYPES)),
+    );
+  }
+
+  protected function defineReturnType() {
+    return 'nonempty dict';
   }
 
   protected function execute(ConduitAPIRequest $request) {
@@ -124,4 +142,3 @@ final class FeedQueryIDConduitAPIMethod extends FeedQueryConduitAPIMethod {
     return $this->addPagerResults($result, $pager);
   }
 }
-
