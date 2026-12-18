@@ -6,6 +6,8 @@ abstract class DifferentialReviewersHeraldAction
   const DO_AUTHORS = 'do.authors';
   const DO_ADD_REVIEWERS = 'do.add-reviewers';
   const DO_ADD_BLOCKING_REVIEWERS = 'do.add-blocking-reviewers';
+  const DO_REMOVE_REVIEWERS = 'do.remove-reviewers';
+  const DO_ACTED_REVIEWERS = 'do.acted-reviewers';
 
   public function getActionGroupKey() {
     return HeraldApplicationActionGroup::ACTIONGROUPKEY;
@@ -104,6 +106,71 @@ abstract class DifferentialReviewersHeraldAction
     }
   }
 
+  protected function removeReviewers(array $phids) {
+    $adapter = $this->getAdapter();
+    $object = $adapter->getObject();
+
+    $reviewers = $object->getReviewers();
+
+    // Only remove reviewers who have not acted yet; leave accepts, rejects
+    // and comments in place.
+    $pending_statuses = array(
+      DifferentialReviewerStatus::STATUS_ADDED => true,
+      DifferentialReviewerStatus::STATUS_BLOCKING => true,
+    );
+
+    $not_reviewers = array();
+    $acted = array();
+    foreach ($phids as $key => $phid) {
+      if (!isset($reviewers[$phid])) {
+        $not_reviewers[] = $phid;
+        continue;
+      }
+
+      $status = $reviewers[$phid]->getReviewerStatus();
+      if (!isset($pending_statuses[$status])) {
+        $acted[] = $phid;
+        unset($phids[$key]);
+      }
+    }
+
+    if ($acted) {
+      $this->logEffect(self::DO_ACTED_REVIEWERS, $acted);
+    }
+
+    if (!$phids) {
+      return;
+    }
+
+    $allowed_types = array(
+      PhabricatorPeopleUserPHIDType::TYPECONST,
+      PhabricatorProjectProjectPHIDType::TYPECONST,
+    );
+
+    $targets = $this->loadStandardTargets(
+      $phids,
+      $allowed_types,
+      $not_reviewers);
+    if (!$targets) {
+      return;
+    }
+
+    $phids = array_keys($targets);
+
+    $reviewers_type = DifferentialRevisionReviewersTransaction::TRANSACTIONTYPE;
+
+    $xaction = $adapter->newTransaction()
+      ->setTransactionType($reviewers_type)
+      ->setNewValue(
+        array(
+          '-' => $phids,
+        ));
+
+    $adapter->queueTransaction($xaction);
+
+    $this->logEffect(self::DO_REMOVE_REVIEWERS, $phids);
+  }
+
   protected function getActionEffectMap() {
     return array(
       self::DO_AUTHORS => array(
@@ -120,6 +187,16 @@ abstract class DifferentialReviewersHeraldAction
         'icon' => 'fa-user',
         'color' => 'green',
         'name' => pht('Added Blocking Reviewers'),
+      ),
+      self::DO_REMOVE_REVIEWERS => array(
+        'icon' => 'fa-user-times',
+        'color' => 'red',
+        'name' => pht('Removed Reviewers'),
+      ),
+      self::DO_ACTED_REVIEWERS => array(
+        'icon' => 'fa-user',
+        'color' => 'grey',
+        'name' => pht('Reviewers Already Acted'),
       ),
     );
   }
@@ -138,6 +215,16 @@ abstract class DifferentialReviewersHeraldAction
       case self::DO_ADD_BLOCKING_REVIEWERS:
         return pht(
           'Added %s blocking reviewer(s): %s.',
+          phutil_count($data),
+          $this->renderHandleList($data));
+      case self::DO_REMOVE_REVIEWERS:
+        return pht(
+          'Removed %s reviewer(s): %s.',
+          phutil_count($data),
+          $this->renderHandleList($data));
+      case self::DO_ACTED_REVIEWERS:
+        return pht(
+          'Declined to remove %s reviewer(s) who already acted: %s.',
           phutil_count($data),
           $this->renderHandleList($data));
     }
