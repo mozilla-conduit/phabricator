@@ -5,14 +5,27 @@
  *
  * The value mirrors the "inline" transactions returned by "transaction.search"
  * so callers can read and write inline comments with the same shape.
+ * "differential.editdrafts" reads the same value to save a draft instead.
  */
 final class DifferentialInlineCommentEditType
   extends PhabricatorEditType {
 
   public function getTransactionValueFromConduit($value) {
     $field = $this->getEditField();
-    $viewer = $field->getViewer();
-    $revision = $field->getObject();
+
+    return $this->newInlineFromConduit(
+      $field->getViewer(),
+      $field->getObject(),
+      $value);
+  }
+
+  /**
+   * Build an unsaved inline comment on a revision from a Conduit value.
+   */
+  public function newInlineFromConduit(
+    PhabricatorUser $viewer,
+    DifferentialRevision $revision,
+    $value) {
 
     if (!$revision->getID()) {
       throw new Exception(
@@ -75,14 +88,23 @@ final class DifferentialInlineCommentEditType
     if ($reply_to) {
       $location = $this->readReplyLocation($reply_to, $value);
     } else {
-      $location = $this->readLocation($revision, $value);
+      $location = $this->readLocation($viewer, $revision, $value);
     }
 
-    return array(
-      'location' => $location,
-      'state' => $state,
-      'replyTo' => $reply_to,
-    );
+    $inline = id(new DifferentialInlineComment())
+      ->setRevision($revision)
+      ->setChangesetID($location['changesetID'])
+      ->setIsNewFile((int)$location['isNewFile'])
+      ->setLineNumber($location['lineNumber'])
+      ->setLineLength($location['lineLength'])
+      ->setContentState($state);
+
+    if ($reply_to) {
+      $inline->setReplyToCommentPHID($reply_to->getPHID());
+    }
+    $inline->getStorageObject()->attachReplyToComment($reply_to);
+
+    return $inline;
   }
 
   /**
@@ -121,7 +143,10 @@ final class DifferentialInlineCommentEditType
   /**
    * Read the file and lines a new (non-reply) comment goes on.
    */
-  private function readLocation(DifferentialRevision $revision, array $value) {
+  private function readLocation(
+    PhabricatorUser $viewer,
+    DifferentialRevision $revision,
+    array $value) {
     $path = idx($value, 'path');
     if ($path === null) {
       throw new Exception(
@@ -132,7 +157,7 @@ final class DifferentialInlineCommentEditType
         pht('Inline comment "path" must be a nonempty string.'));
     }
 
-    $diff = $this->loadDiff($revision, idx($value, 'diff'));
+    $diff = $this->loadDiff($viewer, $revision, idx($value, 'diff'));
     $changeset = $this->findChangeset($diff, $path);
     if (!$changeset) {
       throw new Exception(
@@ -182,39 +207,23 @@ final class DifferentialInlineCommentEditType
     $viewer = $field->getViewer();
     $revision = $field->getObject();
 
-    $value = $spec['value'];
-    $location = $value['location'];
-    $reply_to = $value['replyTo'];
-
-    $inline = id(new DifferentialInlineComment())
-      ->setRevision($revision)
-      ->setChangesetID($location['changesetID'])
-      ->setIsNewFile((int)$location['isNewFile'])
-      ->setLineNumber($location['lineNumber'])
-      ->setLineLength($location['lineLength']);
-
-    if ($reply_to) {
-      $inline->setReplyToCommentPHID($reply_to->getPHID());
-    }
-
-    $inline->setContentState($value['state']);
+    $inline = $spec['value'];
 
     // Like the web UI, the author's own inlines start out as "Done".
     if ($viewer->getPHID() == $revision->getAuthorPHID()) {
       $inline->setFixedState(PhabricatorInlineComment::STATE_DONE);
     }
 
-    $comment = $inline->getStorageObject()
-      ->attachReplyToComment($reply_to);
-
     $xaction = $this->newTransaction($template)
-      ->attachComment($comment);
+      ->attachComment($inline->getStorageObject());
 
     return array($xaction);
   }
 
-  private function loadDiff(DifferentialRevision $revision, $diff_ref) {
-    $viewer = $this->getEditField()->getViewer();
+  private function loadDiff(
+    PhabricatorUser $viewer,
+    DifferentialRevision $revision,
+    $diff_ref) {
 
     $query = id(new DifferentialDiffQuery())
       ->setViewer($viewer)
