@@ -194,11 +194,24 @@ abstract class AphrontDatabaseConnection
    */
   public function saveTransaction() {
     $state = $this->getTransactionState();
-    $depth = $state->decreaseDepth();
 
-    if ($depth == 0) {
-      $this->query('COMMIT');
+    // The connection stays inside the transaction while it commits. A query
+    // outside a transaction is sent again after a lost connection, and the
+    // new connection has nothing to commit.
+    if ($state->getDepth() == 1) {
+      try {
+        $this->query('COMMIT');
+      } finally {
+        // A lost connection has already ended the transaction.
+        if ($state->getDepth()) {
+          $state->decreaseDepth();
+        }
+      }
+
+      return $this;
     }
+
+    $state->decreaseDepth();
 
     return $this;
   }
