@@ -335,14 +335,18 @@ final class PhabricatorEdgeEditor extends Phobject {
    */
   private function saveTransactions() {
     foreach ($this->openTransactions as $key => $conn_w) {
-      $conn_w->saveTransaction();
+      // A commit that fails has already ended the transaction.
       unset($this->openTransactions[$key]);
+      $conn_w->saveTransaction();
     }
   }
 
   private function killTransactions() {
     foreach ($this->openTransactions as $key => $conn_w) {
-      $conn_w->killTransaction();
+      // A lost connection has already ended the transaction.
+      if ($conn_w->isInsideTransaction()) {
+        $conn_w->killTransaction();
+      }
       unset($this->openTransactions[$key]);
     }
   }

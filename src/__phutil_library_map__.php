@@ -192,6 +192,7 @@ phutil_register_library_map(array(
     'AphrontCountQueryException' => 'infrastructure/storage/exception/AphrontCountQueryException.php',
     'AphrontCursorPagerView' => 'view/control/AphrontCursorPagerView.php',
     'AphrontDatabaseConnection' => 'infrastructure/storage/connection/AphrontDatabaseConnection.php',
+    'AphrontDatabaseConnectionCommitTestCase' => 'infrastructure/storage/__tests__/AphrontDatabaseConnectionCommitTestCase.php',
     'AphrontDatabaseTableRef' => 'infrastructure/storage/xsprintf/AphrontDatabaseTableRef.php',
     'AphrontDatabaseTableRefInterface' => 'infrastructure/storage/xsprintf/AphrontDatabaseTableRefInterface.php',
     'AphrontDatabaseTransactionState' => 'infrastructure/storage/connection/AphrontDatabaseTransactionState.php',
@@ -4191,6 +4192,7 @@ phutil_register_library_map(array(
       'Phobject',
       'PhutilQsprintfInterface',
     ),
+    'AphrontDatabaseConnectionCommitTestCase' => 'PhabricatorTestCase',
     'AphrontDatabaseTableRef' => array(
       'Phobject',
       'AphrontDatabaseTableRefInterface',
