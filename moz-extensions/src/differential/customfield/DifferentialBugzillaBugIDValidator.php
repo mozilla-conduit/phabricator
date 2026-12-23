@@ -5,6 +5,15 @@ class DifferentialBugzillaBugIDValidator extends Phobject {
   // Logging error key type
   const LOGGING_TYPE = 'mozphab.bugfield.validator';
 
+  // The last bug that BMO said a user can see, and until when that is kept.
+  private static $visibleKey;
+  private static $visibleUntil = 0;
+
+  public static function forgetVisibleBug() {
+    self::$visibleKey = null;
+    self::$visibleUntil = 0;
+  }
+
   public static function formatBugID($id) {
     return trim(str_replace('#', '', $id ?? ''));
   }
@@ -27,6 +36,15 @@ class DifferentialBugzillaBugIDValidator extends Phobject {
     // Isn't a number we can work with
     if(!ctype_digit($bug_id) || $bug_id === '0') {
       $errors[] = pht('Bugzilla Bug ID must be a valid bug number');
+      return $errors;
+    }
+
+    // A request that creates several revisions for one bug asks BMO once.
+    // The answer is kept for a minute only, as a daemon runs for much longer
+    // than a request and the user can lose access to the bug.
+    $key = $bug_id.' '.$account_phid;
+    if ($key === self::$visibleKey &&
+        PhabricatorTime::getNow() < self::$visibleUntil) {
       return $errors;
     }
 
@@ -73,19 +91,9 @@ class DifferentialBugzillaBugIDValidator extends Phobject {
       return $errors;
     }
 
-    $future_uri = id(new PhutilURI(PhabricatorEnv::getEnvConfig('bugzilla.url')))
-      ->setPath('/rest/phabbugz/check_bug/'.$bug_id.'/'.$user_bmo_id);
-
-    $future = id(new HTTPSFuture((string) $future_uri))
-      ->setMethod('GET')
-      ->addHeader('X-Bugzilla-API-Key', PhabricatorEnv::getEnvConfig('bugzilla.automation_api_key'))
-      ->addHeader('Accept', 'application/json')
-      ->addHeader('User-Agent', 'Phabricator')
-      ->setTimeout(PhabricatorEnv::getEnvConfig('bugzilla.timeout'));
-
     // Resolve the async HTTPSFuture request and extract JSON body
     try {
-      list($status, $body) = $future->resolve();
+      list($status, $body) = static::requestBugCheck($bug_id, $user_bmo_id);
       $status_code = (int) $status->getStatusCode();
 
       // (Successful Request)
@@ -95,6 +103,10 @@ class DifferentialBugzillaBugIDValidator extends Phobject {
         // Any other result is invalid and should raise an error
         if($json['result'] != '1') {
           $errors[] = pht('Bugzilla Bug ID:  You do not have permission to view this bug or the bug does not exist.');
+        } else {
+          self::$visibleKey = $key;
+          self::$visibleUntil = PhabricatorTime::getNow() +
+            phutil_units('1 minute in seconds');
         }
 
         // Everything is good!  Return empty error array
@@ -147,5 +159,23 @@ class DifferentialBugzillaBugIDValidator extends Phobject {
     }
 
     return $errors;
+  }
+
+  /**
+   * Ask BMO whether the user can see the bug. Returns the status and the body
+   * of the response.
+   */
+  protected static function requestBugCheck($bug_id, $user_bmo_id) {
+    $future_uri = id(new PhutilURI(PhabricatorEnv::getEnvConfig('bugzilla.url')))
+      ->setPath('/rest/phabbugz/check_bug/'.$bug_id.'/'.$user_bmo_id);
+
+    $future = id(new HTTPSFuture((string) $future_uri))
+      ->setMethod('GET')
+      ->addHeader('X-Bugzilla-API-Key', PhabricatorEnv::getEnvConfig('bugzilla.automation_api_key'))
+      ->addHeader('Accept', 'application/json')
+      ->addHeader('User-Agent', 'Phabricator')
+      ->setTimeout(PhabricatorEnv::getEnvConfig('bugzilla.timeout'));
+
+    return $future->resolve();
   }
 }
