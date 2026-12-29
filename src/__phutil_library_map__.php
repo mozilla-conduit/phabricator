@@ -535,6 +535,8 @@ phutil_register_library_map(array(
     'DifferentialReviewersCommitMessageField' => 'applications/differential/field/DifferentialReviewersCommitMessageField.php',
     'DifferentialReviewersField' => 'applications/differential/customfield/DifferentialReviewersField.php',
     'DifferentialReviewersHeraldAction' => 'applications/differential/herald/DifferentialReviewersHeraldAction.php',
+    'DifferentialReviewersRemoveReviewersHeraldAction' => 'applications/differential/herald/DifferentialReviewersRemoveReviewersHeraldAction.php',
+    'DifferentialReviewersRemoveReviewersHeraldActionTestCase' => 'applications/differential/herald/__tests__/DifferentialReviewersRemoveReviewersHeraldActionTestCase.php',
     'DifferentialReviewersSearchEngineAttachment' => 'applications/differential/engineextension/DifferentialReviewersSearchEngineAttachment.php',
     'DifferentialReviewersView' => 'applications/differential/view/DifferentialReviewersView.php',
     'DifferentialRevision' => 'applications/differential/storage/DifferentialRevision.php',
@@ -4564,6 +4566,8 @@ phutil_register_library_map(array(
     'DifferentialReviewersCommitMessageField' => 'DifferentialCommitMessageField',
     'DifferentialReviewersField' => 'DifferentialCoreCustomField',
     'DifferentialReviewersHeraldAction' => 'HeraldAction',
+    'DifferentialReviewersRemoveReviewersHeraldAction' => 'DifferentialReviewersHeraldAction',
+    'DifferentialReviewersRemoveReviewersHeraldActionTestCase' => 'PhabricatorTestCase',
     'DifferentialReviewersSearchEngineAttachment' => 'PhabricatorSearchEngineAttachment',
     'DifferentialReviewersView' => 'AphrontView',
     'DifferentialRevision' => array(
