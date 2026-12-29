@@ -608,6 +608,19 @@ final class DifferentialEditDraftsTestCase extends PhabricatorTestCase {
     $inline = head($this->readDrafts($reviewer, $revision)['inlines']);
     $this->assertEqual('Edited.', $inline['content']);
     $this->assertEqual("berry\n", $inline['suggestionText']);
+
+    // Because an inline editor is open, the web UI asks for confirmation
+    // before publishing these transactions.
+    $editor = id(new DifferentialTransactionEditor())->setActor($reviewer);
+    $transactions = $editor->newAutomaticInlineTransactions(
+      $revision,
+      DifferentialTransaction::TYPE_INLINE,
+      new DifferentialDiffInlineCommentQuery());
+    $comment = head($transactions)->getComment();
+    $this->assertEqual($inline['content'], $comment->getContent());
+    $this->assertEqual(
+      $inline['suggestionText'],
+      $comment->getSuggestionText());
   }
 
   public function testSubmittedAndDeletedInlinesAreNotDrafts() {
@@ -616,7 +629,7 @@ final class DifferentialEditDraftsTestCase extends PhabricatorTestCase {
     $revision = $this->newRevision($author);
 
     $this->editDrafts($reviewer, $revision, array(
-      'comment' => 'Submitted.',
+      'comment' => 'Private notes.',
       'inlines' => array($this->newInline(1, 'First.')),
     ));
     $this->callConduit($reviewer, 'differential.createcomment', array(
@@ -624,9 +637,19 @@ final class DifferentialEditDraftsTestCase extends PhabricatorTestCase {
       'message' => 'Submitted.',
       'attach_inlines' => true,
     ));
-    $this->assertEqual(
-      array(),
-      $this->readDrafts($reviewer, $revision)['inlines']);
+    $pending = $this->readDrafts($reviewer, $revision);
+    $this->assertEqual(array(), $pending['inlines']);
+    $this->assertEqual('Private notes.', $pending['comment']);
+    $published = $this->callConduit($author, 'transaction.search', array(
+      'objectIdentifier' => $revision->getPHID(),
+    ));
+    $messages = array();
+    foreach ($published['data'] as $transaction) {
+      if ($transaction['type'] === 'comment') {
+        $messages[] = $transaction['comments'][0]['content']['raw'];
+      }
+    }
+    $this->assertEqual(array('Submitted.'), $messages);
 
     $result = $this->editDrafts($reviewer, $revision, array(
       'inlines' => array($this->newInline(1, 'Second thoughts.')),

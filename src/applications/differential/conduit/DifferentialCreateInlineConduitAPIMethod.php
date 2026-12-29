@@ -10,11 +10,10 @@ final class DifferentialCreateInlineConduitAPIMethod
   public function getMethodDescription() {
     return pht(
       'Save an inline comment on a Differential revision as a draft. Only '.
-      'you can see it until you submit your review, in the web UI or with '.
-      '"differential.createcomment" and "attach_inlines". Pass '.
-      '"suggestionText" to suggest replacing the commented lines, or an '.
-      'empty "suggestionText" with "content" explaining why to suggest '.
-      'deleting them.');
+      'you can see it until you publish it. Submit the whole review in '.
+      'the web UI. Pass "suggestionText" to suggest replacing the '.
+      'commented lines, or an empty "suggestionText" with "content" '.
+      'explaining why to suggest deleting them.');
   }
 
   protected function defineParamTypes() {

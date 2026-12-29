@@ -139,15 +139,17 @@ EOCOMMENT;
     );
     $this->assertEqual($expected, $this->describeInlines($pending['inlines']));
 
-    // Submitting the review publishes the drafts listed, and only them.
+    // This legacy method publishes the message we supply and the saved
+    // inlines. Unlike the web UI it leaves the comment box alone.
     $this->callConduit($reviewer, 'differential.createcomment', array(
       'revision_id' => $revision->getID(),
       'message' => $pending['comment'],
       'attach_inlines' => true,
     ));
-    $this->assertEqual(
-      array(),
-      $this->editDrafts($reviewer, $revision, array())['inlines']);
+    $remaining = $this->editDrafts($reviewer, $revision, array());
+    $this->assertEqual(array(), $remaining['inlines']);
+    $this->assertEqual($comment, $remaining['comment']);
+    $this->assertEqual(self::LABEL, $remaining['commentLabel']);
     $published = array();
     foreach ($this->loadInlines($author, $revision) as $inline) {
       $fields = $inline['fields'];

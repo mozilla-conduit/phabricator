@@ -34,9 +34,8 @@ final class DifferentialEditDraftsConduitAPIMethod
   public function getMethodDescription() {
     return pht(<<<EOREMARKUP
 Read or change your unsubmitted review on a Differential revision: the text of
-the comment box, and your draft inline comments. Only you can see them, until
-you submit your review in the web UI, or with `differential.createcomment` and
-`attach_inlines`.
+the comment box and your draft inline comments. Only you can see them
+until you publish them. Submit the whole review in the web UI.
 
 Like the web UI, this method converts CRLF and lone CR line endings to LF
 in `comment`, inline `content` and `suggestionText`.
@@ -88,7 +87,7 @@ Omitting `comment` leaves the comment box alone in every mode. With
 `inlineMode` set to `replace`, a `label` is required. Omitting `inlines`
 then removes all your matching inline drafts on this revision.
 
-Choose a stable label for each workflow, such as `moz-phab:review`.
+Choose a stable label for each workflow, such as `review-tool:lint`.
 Two clients using the same account and label on the same revision can
 replace each other's drafts. Labels grant no permissions. To find your
 drafts, pass only `revisionID` and filter the returned `commentLabel` and
@@ -104,8 +103,8 @@ The result is your unsubmitted review after the changes:
   - `previousCommentLabel`: The label of that text before the call, or null.
   - `actions`: The actions selected below the comment box, like
     `{"type": "accept", "value": true}`.
-  - `inlines`: Your draft inline comments, as submitting your review would
-    publish them, including text changed in an inline editor left open. Each
+  - `inlines`: Your draft inline comments, as the web UI would publish
+    them, including text changed in an inline editor left open. Each
     has an `id`, a `phid`, and the `label` of the call which saved it, while
     it is unchanged, or null. Its location, `content` and `suggestionText` are
     in the shape `transaction.search` reports for published inline comments.
