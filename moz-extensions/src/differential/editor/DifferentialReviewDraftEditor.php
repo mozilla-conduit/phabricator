@@ -112,6 +112,19 @@ final class DifferentialReviewDraftEditor extends Phobject {
         $previous,
         $previous_label,
         $label);
+
+      // Only an explicit replacement can claim or release unchanged text.
+      // Compare the stored marker too. Even an invalidated label could
+      // otherwise reappear if the reviewer later restores its old text.
+      $saved = null;
+      if ($label !== null && $is_whole_comment && strlen($comment)) {
+        $saved = self::newSaved($label, array($comment));
+      }
+      $marker = $draft ? $draft->getProperty(self::KEY_SAVED) : null;
+      $relabel = ($mode === self::MODE_REPLACE && $saved !== $marker);
+      if ($comment === $previous && !$relabel) {
+        $comment = null;
+      }
       if ($comment !== null) {
         PhabricatorPolicyFilter::requireCanInteract($viewer, $revision);
       }
@@ -128,13 +141,6 @@ final class DifferentialReviewDraftEditor extends Phobject {
             $revision->getPHID(),
             $viewer_phid,
             0);
-        }
-
-        // The label goes on text the call wrote all of. Text it appended to
-        // was typed in the browser, and must not be replaced as the call's.
-        $saved = null;
-        if ($label !== null && $is_whole_comment) {
-          $saved = self::newSaved($label, array($comment));
         }
 
         // Only the text and its label change: the draft action and attached
@@ -181,6 +187,12 @@ final class DifferentialReviewDraftEditor extends Phobject {
     return array($draft, $before);
   }
 
+  // Match AphrontRequest::getStr() before comparing, storing or hashing a
+  // draft. An unchanged browser save must not invalidate the label.
+  private static function normalizeNewlines($text) {
+    return str_replace(array("\r\n", "\r"), "\n", $text);
+  }
+
   private function saveInlines(
     $viewer_phid,
     DifferentialRevision $revision,
@@ -188,12 +200,19 @@ final class DifferentialReviewDraftEditor extends Phobject {
     $label) {
 
     foreach ($new_inlines as $inline) {
-      // Save the draft the way the web UI does. Recording the saved state
-      // lets the browser tell whether an edit to the draft changed
-      // anything.
+      $state = $inline->getContentState();
+      $state->setContentText(
+        self::normalizeNewlines($state->getContentText()));
+      if ($state->getContentHasSuggestion()) {
+        $state->setContentSuggestionText(
+          self::normalizeNewlines($state->getContentSuggestionText()));
+      }
+
+      // The browser compares subsequent edits with the committed state.
       $inline
         ->setAuthorPHID($viewer_phid)
-        ->setCommittedContentState($inline->getContentState());
+        ->setContentState($state)
+        ->setCommittedContentState($state);
 
       // The web UI marks the inlines of the revision's author as done.
       if ($viewer_phid === $revision->getAuthorPHID()) {
@@ -260,6 +279,7 @@ final class DifferentialReviewDraftEditor extends Phobject {
       return array(null, false);
     }
 
+    $content = self::normalizeNewlines($content);
     $has_previous = strlen(trim($previous)) > 0;
     $is_own = ($label !== null && $previous_label === $label);
     $is_whole = true;
@@ -292,10 +312,6 @@ final class DifferentialReviewDraftEditor extends Phobject {
       default:
         $comment = $content;
         break;
-    }
-
-    if ($comment === $previous) {
-      return array(null, false);
     }
 
     return array($comment, $is_whole);

@@ -38,6 +38,9 @@ the comment box, and your draft inline comments. Only you can see them, until
 you submit your review in the web UI, or with `differential.createcomment` and
 `attach_inlines`.
 
+Like the web UI, this method converts CRLF and lone CR line endings to LF
+in `comment`, inline `content` and `suggestionText`.
+
 Every change is checked before any is made, so a call with a mistake changes
 nothing. The two databases commit separately, so a database failure during
 commit may leave partial changes. With only `revisionID`, nothing changes.
@@ -54,6 +57,9 @@ commit may leave partial changes. With only `revisionID`, nothing changes.
     `ERR-DRAFT-EXISTS`, so text typed in the browser is never discarded unless
     you ask, but text an earlier call with the same `label` saved is replaced.
     `append` adds `comment` after the text, and `replace` overwrites it.
+    An explicit replacement also sets or clears the label even when the
+    text is identical. Omit the label to clear it. A create retry with
+    identical text leaves the label alone.
     Replacing with an empty `comment` empties the comment box.
   - `inlines` (list): New draft inline comments. Each takes the same value as
     an `inline` transaction of `differential.revision.edit`, which publishes

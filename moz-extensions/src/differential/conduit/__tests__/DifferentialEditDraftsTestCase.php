@@ -378,6 +378,116 @@ final class DifferentialEditDraftsTestCase extends PhabricatorTestCase {
     $this->assertEqual(null, $empty['previousCommentLabel']);
   }
 
+  public function testBrowserRoundTripPreservesLabels() {
+    $author = $this->generateNewTestUser();
+    $reviewer = $this->generateNewTestUser();
+    $revision = $this->newRevision($author);
+
+    $params = array(
+      'label' => 'tool',
+      'comment' => "One.\r\nTwo.\rThree.",
+      'inlines' => array(
+        $this->newInline(1, "First.\r\nSecond.\r") + array(
+          'suggestionText' => "pear\r\nplum\r",
+        ),
+      ),
+    );
+    $result = $this->editDrafts($reviewer, $revision, $params);
+    $inline = head($result['inlines']);
+
+    // Pass the original input through the same readers as a browser save.
+    $request = id(new AphrontRequest('example.com', '/'))
+      ->setRequestData(array(
+        'comment' => $params['comment'],
+        'text' => $params['inlines'][0]['content'],
+        'hasSuggestion' => true,
+        'suggestionText' => $params['inlines'][0]['suggestionText'],
+      ));
+    $this->loadDraft($reviewer, $revision)
+      ->setProperty('comment', $request->getStr('comment'))
+      ->save();
+    $editor = $this->loadInline($inline['id'])->newInlineCommentObject();
+    $state = $editor->newContentStateFromRequest($request);
+    $editor
+      ->setContentState($state)
+      ->setCommittedContentState($state)
+      ->save();
+
+    $read = $this->readDrafts($reviewer, $revision);
+    $this->assertEqual($result['comment'], $read['comment']);
+    $this->assertEqual('tool', $read['commentLabel']);
+    $this->assertEqual('tool', $read['inlines'][0]['label']);
+    $this->assertEqual("One.\nTwo.\nThree.", $result['comment']);
+    $this->assertEqual("First.\nSecond.\n", $inline['content']);
+    $this->assertEqual("pear\nplum\n", $inline['suggestionText']);
+
+    // Losing the comment label would make this create fail with
+    // ERR-DRAFT-EXISTS. Losing only the inline label would leave a
+    // duplicate after replacement.
+    $params['comment'] = 'Updated.';
+    $params['inlineMode'] = 'replace';
+    $result = $this->editDrafts($reviewer, $revision, $params);
+    $this->assertEqual('Updated.', $result['comment']);
+    $this->assertEqual(1, count($result['inlines']));
+    $this->assertTrue($inline['id'] !== $result['inlines'][0]['id']);
+  }
+
+  public function testReplaceChangesOnlyTheLabel() {
+    $author = $this->generateNewTestUser();
+    $reviewer = $this->generateNewTestUser();
+    $revision = $this->newRevision($author);
+    $same = array('comment' => 'Same text.');
+    $this->editDrafts($reviewer, $revision, $same);
+
+    // A create retry can not claim the reviewer's text.
+    $tool = $same + array('label' => 'tool');
+    $result = $this->editDrafts($reviewer, $revision, $tool);
+    $this->assertEqual(null, $result['commentLabel']);
+
+    $replace = array('commentMode' => 'replace');
+    $result = $this->editDrafts($reviewer, $revision, $replace + $tool);
+    $this->assertEqual(null, $result['previousCommentLabel']);
+    $this->assertEqual('tool', $result['commentLabel']);
+    $changed = $this->editDrafts($reviewer, $revision, array(
+      'label' => 'tool',
+      'comment' => 'Updated.',
+    ));
+    $this->assertEqual('Updated.', $changed['comment']);
+
+    // Give the same text a different label, then remove the label.
+    $result = $this->editDrafts($reviewer, $revision, array(
+      'commentMode' => 'replace',
+      'comment' => 'Updated.',
+      'label' => 'other',
+    ));
+    $this->assertEqual('tool', $result['previousCommentLabel']);
+    $this->assertEqual('other', $result['commentLabel']);
+    $result = $this->editDrafts($reviewer, $revision, $replace + array(
+      'comment' => 'Updated.',
+    ));
+    $this->assertEqual('other', $result['previousCommentLabel']);
+    $this->assertEqual(null, $result['commentLabel']);
+    $this->assertConduitError('ERR-DRAFT-EXISTS', $reviewer, $revision, array(
+      'label' => 'other',
+      'comment' => 'Again.',
+    ));
+
+    // A browser edit hides a label but leaves its marker in storage.
+    // Explicitly clearing it must also prevent the old label resurfacing.
+    $this->editDrafts($reviewer, $revision, $replace + $tool);
+    $this->loadDraft($reviewer, $revision)
+      ->setProperty('comment', 'Browser edit.')
+      ->save();
+    $this->editDrafts($reviewer, $revision, $replace + array(
+      'comment' => 'Browser edit.',
+    ));
+    $this->loadDraft($reviewer, $revision)
+      ->setProperty('comment', $same['comment'])
+      ->save();
+    $restored = $this->readDrafts($reviewer, $revision);
+    $this->assertEqual(null, $restored['commentLabel']);
+  }
+
   public function testRestorePreviousComment() {
     $author = $this->generateNewTestUser();
     $revision = $this->newRevision($author);
