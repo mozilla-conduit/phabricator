@@ -1449,6 +1449,8 @@ final class DifferentialTransactionEditor
    * revision on its pre-update verdict. Scheduling after the commit also keeps
    * `setRunAllTasksInProcess` from running the merge itself while the revision
    * is locked.
+   *
+   * @phutil-external-symbol class RevisionMergeConflictStackWorker
    */
   private function queueMergeConflictChecks(DifferentialRevision $revision) {
     $diff_phid = $this->mergeCheckDiffPHID;
@@ -1462,25 +1464,18 @@ final class DifferentialTransactionEditor
       return;
     }
 
-    $viewer = PhabricatorUser::getOmnipotentUser();
-
     // A new diff pins this revision's own check to that diff, since we already
-    // know which one the edit attached, and fans out to everything above it.
+    // know which one the edit attached.
     if ($diff_phid) {
       RevisionMergeConflictWorker::queueCheck(
         $revision->getPHID(),
         $diff_phid);
-
-      RevisionMergeConflictWorker::queueDescendantChecks(
-        $viewer,
-        array($revision->getPHID()));
-
-      return;
     }
 
-    RevisionMergeConflictWorker::queueChecks(
-      $viewer,
-      array($revision->getPHID()));
+    // Without a new diff, the task also checks this revision.
+    RevisionMergeConflictStackWorker::queueStackChecks(
+      $revision->getPHID(),
+      !$diff_phid);
   }
 
   private function loadCompletedBuildableStatus(
