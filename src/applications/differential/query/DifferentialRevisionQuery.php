@@ -33,6 +33,7 @@ final class DifferentialRevisionQuery
 
   private $needActiveDiffs    = false;
   private $needDiffIDs        = false;
+  private $needStackGraphEdges = false;
   private $needCommitPHIDs    = false;
   private $needHashes         = false;
   private $needReviewers = false;
@@ -273,6 +274,21 @@ final class DifferentialRevisionQuery
 
 
   /**
+   * Set whether or not the query should load the dependency edges of the
+   * revisions on each page at once, so that building their stack graphs does
+   * not query them one level of the stack at a time.
+   *
+   * @param bool True to load the dependency edges of each page at once.
+   * @return this
+   * @task config
+   */
+  public function needStackGraphEdges($need_stack_graph_edges) {
+    $this->needStackGraphEdges = $need_stack_graph_edges;
+    return $this;
+  }
+
+
+  /**
    * Set whether or not the query should load associated commit hashes for each
    * revision.
    *
@@ -461,6 +477,10 @@ final class DifferentialRevisionQuery
       PhabricatorDraftEngine::attachDrafts(
         $viewer,
         $revisions);
+    }
+
+    if ($this->needStackGraphEdges) {
+      DifferentialRevision::preloadStackGraphEdges($revisions);
     }
 
     return $revisions;
