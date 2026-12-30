@@ -5,14 +5,30 @@
  *
  * The value mirrors the "inline" transactions returned by "transaction.search"
  * so callers can read and write inline comments with the same shape.
+ * "differential.editdrafts" reads the same value to save a draft instead.
  */
 final class DifferentialInlineCommentEditType
   extends PhabricatorEditType {
 
+  private $diffCache = array();
+  private $changesetMaps = array();
+
   public function getTransactionValueFromConduit($value) {
     $field = $this->getEditField();
-    $viewer = $field->getViewer();
-    $revision = $field->getObject();
+
+    return $this->newInlineFromConduit(
+      $field->getViewer(),
+      $field->getObject(),
+      $value);
+  }
+
+  /**
+   * Build an unsaved inline comment on a revision from a Conduit value.
+   */
+  public function newInlineFromConduit(
+    PhabricatorUser $viewer,
+    DifferentialRevision $revision,
+    $value) {
 
     if (!$revision->getID()) {
       throw new Exception(
@@ -75,14 +91,23 @@ final class DifferentialInlineCommentEditType
     if ($reply_to) {
       $location = $this->readReplyLocation($reply_to, $value);
     } else {
-      $location = $this->readLocation($revision, $value);
+      $location = $this->readLocation($viewer, $revision, $value);
     }
 
-    return array(
-      'location' => $location,
-      'state' => $state,
-      'replyTo' => $reply_to,
-    );
+    $inline = id(new DifferentialInlineComment())
+      ->setRevision($revision)
+      ->setChangesetID($location['changesetID'])
+      ->setIsNewFile((int)$location['isNewFile'])
+      ->setLineNumber($location['lineNumber'])
+      ->setLineLength($location['lineLength'])
+      ->setContentState($state);
+
+    if ($reply_to) {
+      $inline->setReplyToCommentPHID($reply_to->getPHID());
+    }
+    $inline->getStorageObject()->attachReplyToComment($reply_to);
+
+    return $inline;
   }
 
   /**
@@ -121,7 +146,10 @@ final class DifferentialInlineCommentEditType
   /**
    * Read the file and lines a new (non-reply) comment goes on.
    */
-  private function readLocation(DifferentialRevision $revision, array $value) {
+  private function readLocation(
+    PhabricatorUser $viewer,
+    DifferentialRevision $revision,
+    array $value) {
     $path = idx($value, 'path');
     if ($path === null) {
       throw new Exception(
@@ -132,7 +160,7 @@ final class DifferentialInlineCommentEditType
         pht('Inline comment "path" must be a nonempty string.'));
     }
 
-    $diff = $this->loadDiff($revision, idx($value, 'diff'));
+    $diff = $this->loadDiff($viewer, $revision, idx($value, 'diff'));
     $changeset = $this->findChangeset($diff, $path);
     if (!$changeset) {
       throw new Exception(
@@ -142,18 +170,18 @@ final class DifferentialInlineCommentEditType
           $diff->getID()));
     }
 
-    $line = $this->readInt(idx($value, 'line'));
+    $line = self::readPositiveInt(idx($value, 'line'));
     if ($line === null) {
       throw new Exception(
         pht('Inline comment must have a "line".'));
     }
-    if ($line === false || $line < 1) {
+    if ($line === false) {
       throw new Exception(
         pht('Inline comment "line" must be a positive integer.'));
     }
 
-    $length = $this->readInt(idx($value, 'length', 1));
-    if (!is_int($length) || $length < 1) {
+    $length = self::readPositiveInt(idx($value, 'length', 1));
+    if (!is_int($length)) {
       throw new Exception(
         pht('Inline comment "length" must be a positive integer.'));
     }
@@ -182,60 +210,56 @@ final class DifferentialInlineCommentEditType
     $viewer = $field->getViewer();
     $revision = $field->getObject();
 
-    $value = $spec['value'];
-    $location = $value['location'];
-    $reply_to = $value['replyTo'];
-
-    $inline = id(new DifferentialInlineComment())
-      ->setRevision($revision)
-      ->setChangesetID($location['changesetID'])
-      ->setIsNewFile((int)$location['isNewFile'])
-      ->setLineNumber($location['lineNumber'])
-      ->setLineLength($location['lineLength']);
-
-    if ($reply_to) {
-      $inline->setReplyToCommentPHID($reply_to->getPHID());
-    }
-
-    $inline->setContentState($value['state']);
+    $inline = $spec['value'];
 
     // Like the web UI, the author's own inlines start out as "Done".
     if ($viewer->getPHID() == $revision->getAuthorPHID()) {
       $inline->setFixedState(PhabricatorInlineComment::STATE_DONE);
     }
 
-    $comment = $inline->getStorageObject()
-      ->attachReplyToComment($reply_to);
-
     $xaction = $this->newTransaction($template)
-      ->attachComment($comment);
+      ->attachComment($inline->getStorageObject());
 
     return array($xaction);
   }
 
-  private function loadDiff(DifferentialRevision $revision, $diff_ref) {
-    $viewer = $this->getEditField()->getViewer();
+  private function loadDiff(
+    PhabricatorUser $viewer,
+    DifferentialRevision $revision,
+    $diff_ref) {
+
+    $use_active = ($diff_ref === null);
+    if ($use_active) {
+      $diff_ref = $revision->getActiveDiffPHID();
+    } else if (!is_string($diff_ref) || ctype_digit($diff_ref)) {
+      $diff_ref = self::readPositiveInt($diff_ref);
+    }
+
+    if (!$use_active && !$diff_ref) {
+      throw new Exception(
+        pht('Inline comment "diff" must be a diff ID or PHID.'));
+    }
+
+    // An edit type can build many inlines in a single request.
+    $scope = $viewer->getPHID().':'.$revision->getPHID();
+    if (isset($this->diffCache[$scope][$diff_ref])) {
+      return $this->diffCache[$scope][$diff_ref];
+    }
 
     $query = id(new DifferentialDiffQuery())
       ->setViewer($viewer)
       ->withRevisionIDs(array($revision->getID()))
       ->needChangesets(true);
 
-    $diff_id = $this->readInt($diff_ref);
-    if ($diff_ref === null) {
-      $query->withPHIDs(array($revision->getActiveDiffPHID()));
-    } else if (is_int($diff_id)) {
-      $query->withIDs(array($diff_id));
-    } else if (is_string($diff_ref) && strlen($diff_ref)) {
-      $query->withPHIDs(array($diff_ref));
+    if (is_int($diff_ref)) {
+      $query->withIDs(array($diff_ref));
     } else {
-      throw new Exception(
-        pht('Inline comment "diff" must be a diff ID or PHID.'));
+      $query->withPHIDs(array($diff_ref));
     }
 
     $diff = $query->executeOne();
     if (!$diff) {
-      if ($diff_ref === null) {
+      if ($use_active) {
         throw new Exception(
           pht('Unable to load the active diff for this revision.'));
       }
@@ -246,40 +270,43 @@ final class DifferentialInlineCommentEditType
           $diff_ref));
     }
 
+    $this->diffCache[$scope][$diff->getID()] = $diff;
+    $this->diffCache[$scope][$diff->getPHID()] = $diff;
     return $diff;
   }
 
   private function findChangeset(DifferentialDiff $diff, $path) {
-    foreach ($diff->getChangesets() as $changeset) {
-      if ($changeset->getFilename() === $path) {
-        return $changeset;
-      }
+    $key = $diff->getID();
+    if (!isset($this->changesetMaps[$key])) {
+      // Prefer exact filenames to display names. mpull() keeps the last
+      // match, so reverse the list to preserve the first match for each.
+      $changesets = array_reverse($diff->getChangesets());
+      $this->changesetMaps[$key] =
+        mpull($changesets, null, 'getFilename') +
+        mpull($changesets, null, 'getDisplayFilename');
     }
 
-    // Also accept the display name that "transaction.search" reports.
-    foreach ($diff->getChangesets() as $changeset) {
-      if ($changeset->getDisplayFilename() === $path) {
-        return $changeset;
-      }
-    }
-
-    return null;
+    return idx($this->changesetMaps[$key], $path);
   }
 
   /**
-   * Read an integer, also accepting the digit strings sent by form-encoded
-   * Conduit calls. Returns null for null and false for anything else.
+   * Accept form-encoded integers without truncation or overflow.
+   * Keep omitted values distinct from invalid ones.
    */
-  private function readInt($value) {
-    if ($value === null || is_int($value)) {
-      return $value;
+  public static function readPositiveInt($value) {
+    if ($value === null) {
+      return null;
     }
 
     if (is_string($value) && ctype_digit($value)) {
-      return (int)$value;
+      $digits = ltrim($value, '0');
+      if ((string)(int)$digits !== $digits) {
+        return false;
+      }
+      $value = (int)$digits;
     }
 
-    return false;
+    return (is_int($value) && $value > 0) ? $value : false;
   }
 
   /**
