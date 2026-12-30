@@ -1400,8 +1400,9 @@ abstract class PhabricatorApplicationTransactionEditor
       }
 
       if ($transaction_open) {
-        $object->saveTransaction();
+        // A commit that fails has already ended the transaction.
         $transaction_open = false;
+        $object->saveTransaction();
       }
 
       $this->didCommitTransactions($object, $xactions);
@@ -1413,7 +1414,10 @@ abstract class PhabricatorApplicationTransactionEditor
       }
 
       if ($transaction_open) {
-        $object->killTransaction();
+        // A lost connection has already ended the transaction.
+        if ($object->establishConnection('w')->isInsideTransaction()) {
+          $object->killTransaction();
+        }
         $transaction_open = false;
       }
 
