@@ -95,7 +95,11 @@ abstract class ReviewHelperAutoRequestFixtureTestCase
 
   protected function newUpdateTransaction(
     PhabricatorUser $author,
-    PhabricatorRepository $repository): DifferentialTransaction {
+    ?PhabricatorRepository $repository = null): DifferentialTransaction {
+
+    if (!$repository) {
+      $repository = $this->getRepository();
+    }
 
     $raw_diff = <<<EODIFF
 diff --git a/fruit b/fruit
