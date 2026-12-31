@@ -133,6 +133,61 @@ final class ReviewHelperDraftHold extends Phobject {
   }
 
   /**
+   * Whether a held revision may still be sent to Review Helper, since its
+   * view policy or tags may have changed after it was held.
+   */
+  public static function canRequestReview(
+    DifferentialRevision $revision): bool {
+
+    if (!self::isPublic($revision)) {
+      return false;
+    }
+
+    if (self::isSecureAfterEdit($revision, array())) {
+      return false;
+    }
+
+    return ReviewHelperService::isEligibleForReview($revision);
+  }
+
+  /**
+   * Whether the revision will still be tagged `#secure-revision` once an
+   * edit's `$xactions` are saved. Secure revisions are never held. Tag changes
+   * are saved after the rest of the edit, so this reads them from the edit.
+   */
+  public static function isSecureAfterEdit(
+    DifferentialRevision $revision,
+    array $xactions): bool {
+
+    $secure_project = id(new PhabricatorProjectQuery())
+      ->setViewer(PhabricatorUser::getOmnipotentUser())
+      ->withNames(array('secure-revision'))
+      ->executeOne();
+    if (!$secure_project) {
+      return false;
+    }
+
+    $edge_type = PhabricatorProjectObjectHasProjectEdgeType::EDGECONST;
+    $tag_phids = null;
+    foreach ($xactions as $xaction) {
+      $is_tag_edit =
+        $xaction->getTransactionType() === PhabricatorTransactions::TYPE_EDGE &&
+        $xaction->getMetadataValue('edge:type') == $edge_type;
+      if ($is_tag_edit) {
+        $tag_phids = array_keys($xaction->getNewValue());
+      }
+    }
+
+    if ($tag_phids === null) {
+      $tag_phids = PhabricatorEdgeQuery::loadDestinationPHIDs(
+        $revision->getPHID(),
+        $edge_type);
+    }
+
+    return in_array($secure_project->getPHID(), $tag_phids, true);
+  }
+
+  /**
    * Whether the hold is switched on and Review Helper is set up well enough to
    * release it. Without a bot username Phabricator can't tell when Review
    * Helper has finished, so every held revision would wait for the timeout.
